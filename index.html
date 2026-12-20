@@ -253,19 +253,6 @@
   .modal-card h2 { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
   .modal-card p { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
 
-  /* Rotate-phone prompt on narrow portrait screens */
-  #rotate-prompt {
-    position: fixed; inset: 0; z-index: 80;
-    background: rgba(5, 16, 24, 0.94); backdrop-filter: blur(10px);
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-    padding: 24px; text-align: center; gap: 12px;
-  }
-  @media (orientation: portrait) and (max-width: 640px) {
-    #rotate-prompt.enabled { display: flex; }
-  }
-  .rotate-icon { font-size: 48px; animation: tilt 1.8s ease-in-out infinite; }
-  @keyframes tilt { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-90deg); } }
-
   #home-screen {
     position: fixed; z-index: 25; top: max(104px, calc(env(safe-area-inset-top, 0px) + 96px)); left: 10px;
     display: flex; flex-direction: column; width: min(560px, calc(100vw - 20px));
@@ -281,6 +268,7 @@
   .home-tabs::-webkit-scrollbar { display: none; }
   #top-bar .home-tabs { width: 100%; border: 0; border-top: 1px solid rgba(255,255,255,0.12); }
   .home-tab { flex: 1; min-width: max-content; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .home-tab-compact { display: none; }
   .home-tab[aria-selected="true"] { color: var(--gold); border-bottom-color: var(--gold); background: rgba(245,200,76,0.06); }
   .home-content { display: none; min-height: 0; flex: 1; overflow: auto; padding: clamp(16px, 3vw, 30px); }
   .home-content.active { display: block; }
@@ -341,7 +329,7 @@
   .tutorial-title { font-size: 17px; font-weight: 900; margin-top: 4px; }
   .tutorial-copy { color: #d3e1e9; font-size: 12px; line-height: 1.5; margin-top: 6px; }
   .tutorial-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 12px; }
-  .tutorial-highlight { position: relative; z-index: 76 !important; outline: 2px solid var(--gold) !important; animation: tutorialPulse 1.25s ease-in-out infinite; }
+  .tutorial-highlight { z-index: 76 !important; outline: 2px solid var(--gold) !important; animation: tutorialPulse 1.25s ease-in-out infinite; }
   @keyframes tutorialPulse {
     50% { box-shadow: 0 0 0 5px rgba(245,200,76,0.2), 0 0 22px rgba(245,200,76,0.75); }
   }
@@ -361,6 +349,81 @@
     .home-header { margin-bottom: 6px; }
     .profile-layout { grid-template-columns: 1fr; }
     .home-tab { padding: 11px 12px; }
+  }
+
+  @media (orientation: portrait) and (max-width: 900px) {
+    #top-bar {
+      top: max(4px, env(safe-area-inset-top, 0px));
+      left: 4px; right: 4px; padding: 5px 6px; gap: 4px; border-radius: 12px;
+    }
+    #top-main { flex-direction: column; align-items: stretch; gap: 4px; overflow: visible; }
+    .stats-row {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+      width: 100%; gap: 3px;
+    }
+    .stat-pill { justify-content: center; min-width: 0; gap: 2px; padding: 3px 1px; font-size: 8px; }
+    .top-actions { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; width: 100%; }
+    .top-actions .btn { width: 100%; min-width: 0; height: 30px; padding: 4px 2px; font-size: 10px; }
+    #btn-wave { font-size: 0; }
+    #btn-wave::after { content: "▶"; font-size: 15px; }
+    #btn-wave:disabled::after { content: "…"; }
+    #btn-auto, #btn-codex, #btn-share { font-size: 0; }
+    #btn-auto::after { content: "🔁"; font-size: 14px; }
+    #btn-codex::after { content: "👾"; font-size: 14px; }
+    #btn-share::after { content: "📤"; font-size: 14px; }
+    #top-bar .home-tabs { gap: 2px; }
+    .home-tab { min-width: 0; padding: 6px 2px; font-size: 9px; }
+    .home-tab-compact { display: inline; }
+    .home-tab-wide { display: none; }
+
+    #bottom-bar {
+      left: 4px; right: 4px; bottom: max(5px, env(safe-area-inset-bottom, 0px));
+      flex-direction: column; align-items: stretch; gap: 4px; padding: 5px;
+      border-radius: 12px; overflow: hidden;
+    }
+    .tower-dock { width: 100%; justify-content: space-between; gap: 3px; overflow-x: auto; }
+    .tower-card { flex: 1 1 0; min-width: 0; padding: 3px 2px; gap: 2px; border-radius: 8px; }
+    .tower-card .tc-img { width: 27px; height: 27px; }
+    .tc-key { display: none; }
+    .tc-name { font-size: 8px; }
+    .tc-meta { font-size: 7px; }
+    .tower-card.selected {
+      flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 3px 2px;
+      transform: none;
+    }
+    .tower-card.selected .tc-img { width: 27px; height: 27px; }
+    .tower-card.selected .tc-detail { display: none; }
+    .tower-card.selected .tc-compact-txt { display: block; }
+    .skill-dock { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; width: 100%; }
+    .skill-row { display: contents; }
+    .skill-row .btn { min-width: 0; padding: 6px 2px; font-size: 9px; }
+
+    #zoom-controls { display: none; }
+    #mobile-zoom-controls {
+      right: max(4px, env(safe-area-inset-right, 0px)); top: 48%;
+      gap: 3px; padding: 3px; border-radius: 10px;
+    }
+    .mobile-zoom-btn { min-width: 34px; width: 34px; height: 32px; padding: 0 3px; font-size: 13px; }
+    #minimap-box {
+      right: 4px; bottom: calc(max(5px, env(safe-area-inset-bottom, 0px)) + 108px);
+      width: 84px; height: 64px; padding: 3px; border-radius: 9px;
+    }
+    #inspector {
+      left: 4px; right: 4px; top: auto; bottom: calc(max(5px, env(safe-area-inset-bottom, 0px)) + 108px);
+      width: auto; max-height: 34dvh; padding: 9px; gap: 6px; overflow-y: auto;
+      border-radius: 12px;
+    }
+    #home-screen {
+      top: calc(env(safe-area-inset-top, 0px) + 116px); left: 5px;
+      width: calc(100vw - 10px); max-height: calc(100dvh - 230px);
+    }
+    .home-header { padding: 7px 9px; }
+    .home-content { padding: 13px; }
+    .home-lead { margin-bottom: 12px; }
+    .home-record { min-width: 125px; padding: 10px; }
+    .profile-layout { grid-template-columns: 1fr; }
+    #tutorial-card { top: calc(env(safe-area-inset-top, 0px) + 122px); width: calc(100vw - 18px); }
+    #toast { top: calc(env(safe-area-inset-top, 0px) + 112px); max-width: calc(100vw - 24px); text-align: center; }
   }
 </style>
 </head>
@@ -403,8 +466,8 @@
     <nav class="home-tabs" role="tablist" aria-label="Home sections">
       <button class="home-tab" role="tab" id="home-tab-play" aria-selected="true" aria-controls="home-panel-play">Play</button>
       <button class="home-tab" role="tab" id="home-tab-codex" aria-selected="false" aria-controls="home-panel-codex">Codex</button>
-      <button class="home-tab" role="tab" id="home-tab-leaderboard" aria-selected="false" aria-controls="home-panel-leaderboard">Leaderboard</button>
-      <button class="home-tab" role="tab" id="home-tab-profile" aria-selected="false" aria-controls="home-panel-profile">Profile &amp; Medals</button>
+      <button class="home-tab" role="tab" id="home-tab-leaderboard" aria-label="Leaderboard" aria-selected="false" aria-controls="home-panel-leaderboard"><span class="home-tab-wide">Leaderboard</span><span class="home-tab-compact">Rank</span></button>
+      <button class="home-tab" role="tab" id="home-tab-profile" aria-label="Profile and medals" aria-selected="false" aria-controls="home-panel-profile"><span class="home-tab-wide">Profile &amp; Medals</span><span class="home-tab-compact">Profile</span></button>
     </nav>
   </div>
 
@@ -562,14 +625,6 @@
       <p>Build up to 300 towers, upgrade buildings, and survive the endless waves.</p>
       <button class="btn btn-primary" id="welcome-play-btn" style="min-width:120px;padding:11px 20px;">PLAY</button>
     </div>
-  </div>
-
-  <!-- Rotate Phone Prompt -->
-  <div id="rotate-prompt" class="enabled">
-    <div class="rotate-icon">📱</div>
-    <h2 style="font-size:20px;font-weight:900;">Rotate for Best View</h2>
-    <p style="font-size:13px;color:var(--muted);max-width:260px;"><strong>DEFEND POLO</strong> plays best in landscape mode so you can command all 300 road nodes across the island.</p>
-    <button class="btn btn-primary" id="btn-dismiss-rotate" style="padding:10px 18px;">Play in Portrait Anyway</button>
   </div>
 
   <!-- Enemy Codex Modal -->
@@ -2051,6 +2106,8 @@
     const wb = document.getElementById('btn-wave');
     wb.disabled = state.waveActive || state.gameOver;
     wb.textContent = state.waveActive ? `Wave ${state.wave}…` : `▶ Wave ${state.wave}`;
+    wb.title = state.waveActive ? `Wave ${state.wave} in progress` : `Start Wave ${state.wave}`;
+    wb.setAttribute('aria-label', wb.title);
 
     document.getElementById('btn-auto').classList.toggle('active', state.autoNext);
     const airBtn = document.getElementById('btn-airstrike');
@@ -2212,8 +2269,6 @@
     if (c > 0) { sfx('build'); showToast(`Upgraded ${c} tower${c>1?'s':''} to Lv.2!`); } else showToast('No affordable Lv.1 towers.');
     updateHUD(); renderInspector();
   });
-  document.getElementById('btn-dismiss-rotate').addEventListener('click', () => document.getElementById('rotate-prompt').classList.remove('enabled'));
-
   window.addEventListener('keydown', (e) => {
     if (e.key === ' ') { e.preventDefault(); document.getElementById('btn-pause').click(); }
     if (e.key === '+' || e.key === '=') zoomAt(vw/2, vh/2, 1.2);

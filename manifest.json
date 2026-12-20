@@ -4,7 +4,7 @@
   "description": "Defend Pagbilao Grande & Chica Island across 300 road nodes and 10 upgradeable landmarks.",
   "start_url": "./index.html",
   "display": "fullscreen",
-  "orientation": "landscape",
+  "orientation": "portrait",
   "background_color": "#071923",
   "theme_color": "#0b1d29",
   "icons": [
