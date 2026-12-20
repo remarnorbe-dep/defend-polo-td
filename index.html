@@ -1,0 +1,2265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d29">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<title>DEFEND POLO — TD BY RDN</title>
+<style>
+  :root {
+    --bg: #071923;
+    --panel: rgba(9, 25, 36, 0.90);
+    --panel-strong: rgba(7, 19, 28, 0.96);
+    --border: rgba(212, 175, 95, 0.42);
+    --gold: #f5c84c;
+    --cyan: #38e8ff;
+    --steel: #b9c9d6;
+    --green: #4ade80;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --text: #f3f7fa;
+    --muted: #94b1c4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100vh; height: 100dvh; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    user-select: none; overscroll-behavior: none;
+  }
+  #game-wrap { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; }
+  canvas#game { position: fixed; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas#game.dragging { cursor: grabbing; }
+  canvas#game.airstrike-mode { cursor: crosshair; }
+
+  /* Floating Always-Visible Hover Panels */
+  .hud-bar {
+    position: fixed; z-index: 20;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.52);
+  }
+
+  /* Top Floating Board */
+  #top-bar {
+    top: max(8px, env(safe-area-inset-top, 0px));
+    left: 10px; right: 10px;
+    border-radius: 14px;
+    padding: 7px 12px;
+    display: flex; flex-direction: column; align-items: stretch;
+    gap: 5px; overflow: visible;
+  }
+  #top-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; overflow-x: auto; }
+  #top-main::-webkit-scrollbar { display: none; }
+  .brand {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    padding-right: 10px; border-right: 1px solid rgba(255,255,255,0.12);
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--cyan); box-shadow: 0 0 10px var(--cyan);
+  }
+  .brand-title { font-size: 13px; font-weight: 900; letter-spacing: 0.06em; color: #fff; }
+  .brand-sub { font-size: 9px; color: var(--gold); font-weight: 800; letter-spacing: 0.08em; }
+
+  .stats-row { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .stat-pill {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.11);
+    padding: 4px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 800; white-space: nowrap;
+  }
+  .stat-pill.gold { color: var(--gold); border-color: rgba(245,200,76,0.38); }
+  .stat-pill.steel { color: var(--steel); border-color: rgba(185,201,214,0.32); }
+  .stat-pill.power { color: var(--cyan); border-color: rgba(56,232,255,0.38); }
+  .stat-pill.power.warn { color: var(--amber); border-color: var(--amber); animation: pulseWarn 1s infinite; }
+  .stat-pill.hp { color: var(--green); border-color: rgba(74,222,128,0.38); }
+  .stat-pill.hp.low { color: var(--red); border-color: var(--red); }
+  .stat-pill.best { color: #fde68a; border-color: rgba(253,230,138,0.3); }
+  @keyframes pulseWarn { 50% { background: rgba(251,191,36,0.22); } }
+
+  .top-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .btn {
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 11px; font-weight: 800;
+    cursor: pointer; transition: transform 0.08s, background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: rgba(255,255,255,0.16); border-color: var(--border); }
+  .btn:active { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #d97706, #f5c84c);
+    color: #161103; border-color: rgba(255,230,150,0.65);
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #f59e0b, #fde047); }
+  .btn-cyan {
+    background: rgba(56,232,255,0.16); color: var(--cyan);
+    border-color: rgba(56,232,255,0.5);
+  }
+  .btn-cyan.active { background: rgba(56,232,255,0.34); box-shadow: 0 0 14px rgba(56,232,255,0.4); }
+  .btn-green.active { background: rgba(74,222,128,0.28); color: var(--green); border-color: var(--green); }
+  .btn-danger {
+    background: rgba(248,113,113,0.16); color: #fecaca;
+    border-color: rgba(248,113,113,0.45);
+  }
+  .btn-danger.active { background: rgba(248,113,113,0.38); box-shadow: 0 0 14px rgba(248,113,113,0.45); }
+
+  /* Always-Hovering Bottom Tower Panel + Expanded Selected Tower Card */
+  #bottom-bar {
+    bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    left: 10px; right: 192px;
+    border-radius: 16px;
+    padding: 8px 10px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 10px; overflow-x: auto;
+  }
+  #bottom-bar::-webkit-scrollbar { display: none; }
+  .tower-dock { display: flex; align-items: flex-end; gap: 7px; flex-shrink: 0; }
+  .tower-card {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 8px; border-radius: 11px; min-width: 74px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.05);
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .tower-card:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+  .tower-card .tc-img {
+    width: 34px; height: 34px; object-fit: contain;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45));
+  }
+  .tc-name { font-size: 10px; font-weight: 800; color: #fff; }
+  .tc-meta { font-size: 9px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .tc-meta span.g { color: var(--gold); }
+  .tc-meta span.p { color: var(--cyan); }
+  .tc-key { font-size: 8px; color: var(--muted); background: rgba(0,0,0,0.38); padding: 1px 4px; border-radius: 4px; position: absolute; top: 4px; right: 4px; }
+  .tower-card { position: relative; }
+
+  /* Expanded Selected Tower Card */
+  .tower-card.selected {
+    flex-direction: row; align-items: center; gap: 10px;
+    min-width: 245px; padding: 8px 12px;
+    background: linear-gradient(135deg, rgba(245,200,76,0.22), rgba(14,34,48,0.92));
+    border: 1.5px solid var(--gold);
+    box-shadow: 0 0 22px rgba(245,200,76,0.32);
+    transform: translateY(-4px);
+  }
+  .tower-card.selected .tc-img { width: 54px; height: 54px; flex-shrink: 0; }
+  .tc-detail { display: none; text-align: left; flex: 1; }
+  .tower-card.selected .tc-detail { display: flex; flex-direction: column; gap: 3px; }
+  .tower-card.selected .tc-compact-txt { display: none; }
+  .tc-det-title { font-size: 13px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 6px; }
+  .tc-det-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 10px; font-weight: 700; color: #d8e6ef; }
+  .tc-det-grid b { color: var(--gold); }
+  .tc-det-perk { font-size: 9.5px; color: var(--cyan); font-weight: 700; line-height: 1.25; }
+
+  .skill-dock { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; align-self: stretch; justify-content: center; }
+  .skill-row { display: flex; gap: 5px; }
+  .skill-row .btn { flex: 1; padding: 7px 9px; }
+
+  /* Zoom Controls */
+  #zoom-controls {
+    left: 10px; bottom: 112px;
+    border-radius: 12px; padding: 5px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .zoom-btn {
+    width: 36px; height: 36px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    color: #fff; font-size: 16px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .zoom-btn:hover { background: rgba(255,255,255,0.16); border-color: var(--border); }
+  #zoom-readout { text-align: center; font-size: 9.5px; font-weight: 700; color: var(--muted); padding: 1px 0; }
+  #mobile-zoom-controls {
+    display: none; position: fixed; z-index: 20; right: max(10px, env(safe-area-inset-right, 0px));
+    top: 50%; transform: translateY(-50%); flex-direction: column; gap: 5px;
+    padding: 5px; border-radius: 12px;
+  }
+  .mobile-zoom-btn {
+    min-width: 42px; height: 40px; padding: 0 7px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06);
+    color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  .mobile-zoom-btn:hover { background: rgba(255,255,255,0.16); border-color: var(--border); }
+
+  /* Minimap */
+  #minimap-box {
+    right: 10px; bottom: max(8px, env(safe-area-inset-bottom));
+    width: 172px; height: 132px;
+    border-radius: 12px; padding: 4px;
+  }
+  #minimap { width: 100%; height: 100%; border-radius: 8px; cursor: pointer; display: block; }
+
+  /* Selection Inspector Panel */
+  #inspector {
+    top: 66px; right: 10px; width: 266px;
+    border-radius: 14px; padding: 12px;
+    display: none; flex-direction: column; gap: 8px;
+  }
+  #inspector.open { display: flex; }
+  .insp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .insp-head-left { display: flex; align-items: center; gap: 8px; }
+  .insp-icon { width: 40px; height: 40px; object-fit: contain; display: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.5)); }
+  .insp-badge { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); }
+  .insp-title { font-size: 15px; font-weight: 900; }
+  .insp-close {
+    width: 26px; height: 26px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06); color: #fff; cursor: pointer; font-weight: 800;
+  }
+  .insp-desc { font-size: 11.5px; color: #c9d9e4; line-height: 1.38; }
+  .insp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .insp-stat { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; padding: 6px 8px; }
+  .insp-stat .lbl { font-size: 9px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .insp-stat .val { font-size: 13px; font-weight: 800; margin-top: 1px; }
+  .insp-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .insp-actions .btn { flex: 1; text-align: center; padding: 9px; font-size: 11px; }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 45;
+    background: var(--panel-strong); border: 1px solid var(--gold);
+    color: #fff; font-size: 12px; font-weight: 800;
+    padding: 8px 16px; border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    opacity: 0; pointer-events: none; transition: opacity 0.22s;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Modals */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 55;
+    background: rgba(3,10,16,0.80); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    background: var(--panel-strong); border: 1px solid var(--border);
+    border-radius: 18px; padding: 24px 26px; max-width: 420px; width: 100%;
+    text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.68);
+  }
+  .modal-card h2 { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
+  .modal-card p { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+
+  /* Rotate-phone prompt on narrow portrait screens */
+  #rotate-prompt {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(5, 16, 24, 0.94); backdrop-filter: blur(10px);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; gap: 12px;
+  }
+  @media (orientation: portrait) and (max-width: 640px) {
+    #rotate-prompt.enabled { display: flex; }
+  }
+  .rotate-icon { font-size: 48px; animation: tilt 1.8s ease-in-out infinite; }
+  @keyframes tilt { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-90deg); } }
+
+  #home-screen {
+    position: fixed; z-index: 25; top: max(104px, calc(env(safe-area-inset-top, 0px) + 96px)); left: 10px;
+    display: flex; flex-direction: column; width: min(560px, calc(100vw - 20px));
+    max-height: calc(100dvh - 116px); pointer-events: none;
+  }
+  #home-screen[hidden], #welcome-modal[hidden] { display: none; }
+  .home-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; margin: 0 0 8px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 12px; background: rgba(7,19,28,0.92); box-shadow: 0 10px 30px rgba(0,0,0,0.4); pointer-events: auto; }
+  .home-brand { font-size: 12px; font-weight: 900; letter-spacing: 0.14em; color: var(--gold); }
+  .home-title { font-size: 17px; font-weight: 900; margin-top: 2px; }
+  .home-subtitle { color: var(--muted); font-size: 10px; margin-top: 2px; }
+  .home-panel { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 13px; background: rgba(4,15,23,0.93); overflow: hidden; box-shadow: 0 16px 50px rgba(0,0,0,0.45); pointer-events: auto; }
+  .home-tabs { display: flex; flex-shrink: 0; overflow-x: auto; border-bottom: 1px solid rgba(255,255,255,0.12); }
+  .home-tabs::-webkit-scrollbar { display: none; }
+  #top-bar .home-tabs { width: 100%; border: 0; border-top: 1px solid rgba(255,255,255,0.12); }
+  .home-tab { flex: 1; min-width: max-content; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .home-tab[aria-selected="true"] { color: var(--gold); border-bottom-color: var(--gold); background: rgba(245,200,76,0.06); }
+  .home-content { display: none; min-height: 0; flex: 1; overflow: auto; padding: clamp(16px, 3vw, 30px); }
+  .home-content.active { display: block; }
+  .home-content h2 { font-size: 20px; margin-bottom: 5px; }
+  .home-lead { color: var(--muted); font-size: 12px; margin-bottom: 18px; line-height: 1.5; }
+  .home-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .home-card { padding: 14px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.045); }
+  .home-card h3 { font-size: 14px; margin-bottom: 7px; }
+  .home-card p, .home-card li { color: #c9d9e4; font-size: 11px; line-height: 1.5; }
+  .home-card ul { padding-left: 17px; }
+  .home-cta { min-width: 190px; padding: 12px 20px; font-size: 14px; }
+  .home-records { display: flex; flex-wrap: wrap; gap: 9px; margin: 18px 0; }
+  .home-record { flex: 1; min-width: 150px; padding: 13px; border: 1px solid rgba(255,255,255,0.12); border-radius: 11px; background: rgba(255,255,255,0.045); }
+  .home-record-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .home-record-value { color: var(--gold); font-size: 21px; font-weight: 900; margin-top: 5px; }
+  .codex-tower-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .codex-tower-card { padding: 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.04); }
+  .codex-tower-head { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+  .codex-tower-head img { width: 36px; height: 36px; object-fit: contain; }
+  .codex-tower-head strong { font-size: 13px; }
+  .codex-tower-head small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+  .codex-levels { display: grid; gap: 5px; }
+  .codex-level { padding: 7px 8px; border-radius: 7px; background: rgba(255,255,255,0.045); color: #d7e5ed; font-size: 10px; line-height: 1.5; }
+  .codex-level b { color: var(--gold); }
+  .landmark-card { padding: 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.04); }
+  .landmark-card summary { cursor: pointer; font-size: 12px; font-weight: 800; }
+  .landmark-card summary span { margin-right: 6px; }
+  .landmark-level-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 5px; margin-top: 10px; }
+  .landmark-level { color: #d7e5ed; padding: 6px; border-radius: 6px; background: rgba(255,255,255,0.045); font-size: 10px; }
+  .home-table-wrap { overflow-x: auto; }
+  .home-table { border-collapse: collapse; width: 100%; min-width: 570px; font-size: 11px; }
+  .home-table th, .home-table td { text-align: left; padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.09); }
+  .home-table th { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .home-table td:first-child { color: var(--gold); font-weight: 900; }
+  .leaderboard-personal { margin-top: 12px; padding: 11px 12px; border: 1px solid rgba(56,232,255,0.38); border-radius: 10px; background: rgba(56,232,255,0.07); font-size: 11px; }
+  .home-message { color: var(--muted); font-size: 12px; line-height: 1.5; padding: 12px 0; }
+  .profile-layout { display: grid; grid-template-columns: minmax(260px, 0.85fr) minmax(300px, 1.15fr); gap: 14px; }
+  .profile-form { display: grid; gap: 9px; }
+  .profile-form label { color: var(--muted); font-size: 10px; font-weight: 800; }
+  .profile-form input { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; background: rgba(0,0,0,0.28); color: var(--text); font: inherit; font-size: 12px; }
+  .profile-switch { background: none; color: var(--cyan); border: 0; font-size: 11px; cursor: pointer; text-align: left; }
+  .profile-status { min-height: 16px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+  .medal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+  .medal-card { padding: 10px; border: 1px solid rgba(255,255,255,0.12); border-radius: 9px; background: rgba(255,255,255,0.035); }
+  .medal-card.unlocked { border-color: rgba(245,200,76,0.48); background: rgba(245,200,76,0.08); }
+  .medal-card strong { display: block; font-size: 11px; margin-bottom: 4px; }
+  .medal-card span { color: var(--muted); font-size: 10px; line-height: 1.4; }
+  #welcome-modal { z-index: 85; }
+  #welcome-modal:not([hidden]) { display: flex; }
+  #tutorial-card {
+    position: fixed; z-index: 79; top: max(112px, calc(env(safe-area-inset-top, 0px) + 108px)); left: 50%;
+    width: min(360px, calc(100vw - 24px)); transform: translateX(-50%);
+    padding: 14px; border: 1px solid var(--gold); border-radius: 14px;
+    background: rgba(7,19,28,0.97); box-shadow: 0 14px 40px rgba(0,0,0,0.62), 0 0 24px rgba(245,200,76,0.16);
+  }
+  #tutorial-card[hidden] { display: none; }
+  .tutorial-kicker { color: var(--gold); font-size: 10px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; }
+  .tutorial-title { font-size: 17px; font-weight: 900; margin-top: 4px; }
+  .tutorial-copy { color: #d3e1e9; font-size: 12px; line-height: 1.5; margin-top: 6px; }
+  .tutorial-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 12px; }
+  .tutorial-highlight { position: relative; z-index: 76 !important; outline: 2px solid var(--gold) !important; animation: tutorialPulse 1.25s ease-in-out infinite; }
+  @keyframes tutorialPulse {
+    50% { box-shadow: 0 0 0 5px rgba(245,200,76,0.2), 0 0 22px rgba(245,200,76,0.75); }
+  }
+
+  @media (max-width: 900px) {
+    #mobile-zoom-controls { display: flex; }
+  }
+
+  @media (max-width: 820px) {
+    .brand { display: none; }
+    #minimap-box { width: 112px; height: 86px; bottom: 114px; }
+    #bottom-bar { right: 10px; }
+    #zoom-controls { bottom: 114px; }
+    #inspector { width: calc(100vw - 20px); top: auto; bottom: 114px; right: 10px; max-height: 44vh; overflow-y: auto; }
+    .tower-card.selected { min-width: 215px; }
+    #home-screen { top: max(104px, calc(env(safe-area-inset-top, 0px) + 96px)); width: min(500px, calc(100vw - 20px)); max-height: calc(100dvh - 118px); }
+    .home-header { margin-bottom: 6px; }
+    .profile-layout { grid-template-columns: 1fr; }
+    .home-tab { padding: 11px 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+
+  <!-- Floating Top Board -->
+  <div id="top-bar" class="hud-bar">
+    <div id="top-main">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <div class="brand-title">DEFEND POLO</div>
+          <div class="brand-sub">TD BY RDN · 300 NODES</div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-pill gold" id="pill-gold" title="Gold">🪙 <span id="res-gold">240</span></div>
+        <div class="stat-pill steel" title="Materials">🔩 <span id="res-mat">90</span></div>
+        <div class="stat-pill power" id="pill-power" title="Power Capacity">⚡ <span id="res-pow">0/24</span></div>
+        <div class="stat-pill hp" id="pill-hp" title="Power Plant HQ HP">♥ <span id="res-hp">100/100</span></div>
+        <div class="stat-pill" title="Current Wave">🌊 W<span id="res-wave">1</span></div>
+        <div class="stat-pill best" title="Best Wave Record">🏆 <span id="res-best">1</span></div>
+        <div class="stat-pill" title="Active towers / 300 slots">🏗 <span id="res-nodes">0/300</span></div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn btn-primary" id="btn-wave">▶ Wave 1</button>
+        <button class="btn btn-green" id="btn-auto" title="Auto-start next wave">🔁 Auto</button>
+        <button class="btn" id="btn-speed">1×</button>
+        <button class="btn" id="btn-pause">⏸</button>
+        <button class="btn" id="btn-codex" title="Enemy Roster A-H">👾 A–H</button>
+        <button class="btn btn-cyan" id="btn-share" title="Share score card">📤 Share</button>
+        <button class="btn" id="btn-mute">🔊</button>
+        <button class="btn" id="btn-reset" title="New Run">↺</button>
+      </div>
+    </div>
+    <nav class="home-tabs" role="tablist" aria-label="Home sections">
+      <button class="home-tab" role="tab" id="home-tab-play" aria-selected="true" aria-controls="home-panel-play">Play</button>
+      <button class="home-tab" role="tab" id="home-tab-codex" aria-selected="false" aria-controls="home-panel-codex">Codex</button>
+      <button class="home-tab" role="tab" id="home-tab-leaderboard" aria-selected="false" aria-controls="home-panel-leaderboard">Leaderboard</button>
+      <button class="home-tab" role="tab" id="home-tab-profile" aria-selected="false" aria-controls="home-panel-profile">Profile &amp; Medals</button>
+    </nav>
+  </div>
+
+  <!-- Zoom Controls -->
+  <div id="zoom-controls" class="hud-bar">
+    <button class="zoom-btn" id="btn-zoom-in" title="Zoom In">+</button>
+    <div id="zoom-readout">100%</div>
+    <button class="zoom-btn" id="btn-zoom-out" title="Zoom Out">−</button>
+    <button class="zoom-btn" id="btn-fit" title="Fit Island">⊞</button>
+    <button class="zoom-btn" id="btn-focus-hq" title="Power Plant HQ">⚡</button>
+  </div>
+  <div id="mobile-zoom-controls" class="hud-bar" aria-label="Map zoom controls">
+    <button class="mobile-zoom-btn" id="mobile-zoom-in" aria-label="Zoom in">+</button>
+    <button class="mobile-zoom-btn" id="mobile-zoom-out" aria-label="Zoom out">−</button>
+    <button class="mobile-zoom-btn" id="mobile-zoom-reset" aria-label="Reset map view">Reset</button>
+  </div>
+
+  <!-- Selection Inspector -->
+  <div id="inspector" class="hud-bar">
+    <div class="insp-head">
+      <div class="insp-head-left">
+        <img id="insp-icon" class="insp-icon" alt="Tower icon">
+        <div>
+          <div class="insp-badge" id="insp-badge">ROAD NODE</div>
+          <div class="insp-title" id="insp-title">Scout</div>
+        </div>
+      </div>
+      <button class="insp-close" id="insp-close">×</button>
+    </div>
+    <div class="insp-desc" id="insp-desc"></div>
+    <div class="insp-stats" id="insp-stats"></div>
+    <div class="insp-actions" id="insp-actions"></div>
+  </div>
+
+  <!-- Floating Bottom Tower Dock + Expanded Selected Card -->
+  <div id="bottom-bar" class="hud-bar">
+    <div class="tower-dock" id="tower-dock"></div>
+    <div class="skill-dock">
+      <div class="skill-row">
+        <button class="btn btn-danger" id="btn-airstrike">☄ Strike <span id="cd-airstrike"></span></button>
+        <button class="btn btn-cyan" id="btn-overcharge">⚡ Surge <span id="cd-overcharge"></span></button>
+      </div>
+      <div class="skill-row">
+        <button class="btn" id="btn-upgrade-all">⬆ Bulk Lv.1→2</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimap -->
+  <div id="minimap-box" class="hud-bar">
+    <canvas id="minimap"></canvas>
+  </div>
+
+  <div id="toast"></div>
+  <aside id="tutorial-card" aria-live="polite" aria-atomic="true" hidden>
+    <div class="tutorial-kicker" id="tutorial-progress">Step 1 of 3</div>
+    <h2 class="tutorial-title" id="tutorial-title">Choose a tower</h2>
+    <p class="tutorial-copy" id="tutorial-copy"></p>
+    <div class="tutorial-actions">
+      <button class="btn" id="tutorial-skip-btn">Skip tutorial</button>
+      <button class="btn btn-primary" id="tutorial-finish-btn" hidden>Finish tutorial</button>
+    </div>
+  </aside>
+
+  <main id="home-screen" aria-label="Island Command" hidden>
+    <header class="home-header">
+      <div>
+        <div class="home-brand">DEFEND POLO · TD BY RDN</div>
+        <div class="home-title">Island Command</div>
+        <div class="home-subtitle">The island is holding. Plan your next defense.</div>
+      </div>
+      <button class="insp-close" id="btn-enter-island" aria-label="Close Island Command panel">×</button>
+    </header>
+    <div class="home-panel">
+      <section class="home-content active" role="tabpanel" id="home-panel-play" aria-labelledby="home-tab-play">
+        <h2>Play</h2>
+        <p class="home-lead">Start Wave # · Pick up where your saved defense left off, or begin a new run.</p>
+        <button class="btn btn-primary home-cta" id="home-play-btn">Start Wave 1</button>
+        <button class="btn" id="home-tutorial-btn" style="margin:0 0 0 8px;">How to play</button>
+        <div class="home-records">
+          <div class="home-record"><div class="home-record-label">Current best wave</div><div class="home-record-value" id="home-best-wave">1</div></div>
+          <div class="home-record"><div class="home-record-label">Best towers built</div><div class="home-record-value" id="home-best-towers">0 / 300</div></div>
+        </div>
+        <div class="home-card">
+          <h3>Command briefing</h3>
+          <p>Build and upgrade up to 300 road towers, power them from the HQ, and strengthen the island's 10 landmarks. Waves grow harder over time; every fifth wave brings an Island Boss.</p>
+        </div>
+      </section>
+      <section class="home-content" role="tabpanel" id="home-panel-codex" aria-labelledby="home-tab-codex">
+        <h2>Codex</h2>
+        <p class="home-lead">Towers &amp; Buildings · Every stat below uses the game's current base upgrade formulas.</p>
+        <h3 style="font-size:14px;margin:12px 0 8px;">Road towers</h3>
+        <div id="home-tower-codex" class="codex-tower-grid"></div>
+        <h3 style="font-size:14px;margin:20px 0 8px;">Landmarks · Lv.1–10</h3>
+        <div id="home-landmark-codex" class="home-card-grid"></div>
+      </section>
+      <section class="home-content" role="tabpanel" id="home-panel-leaderboard" aria-labelledby="home-tab-leaderboard">
+        <h2>Leaderboard</h2>
+        <p class="home-lead">Top 50 island defenses · Ranked by best wave, then towers built.</p>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <button class="btn btn-cyan" id="leaderboard-refresh">Refresh</button>
+          <span class="profile-status" id="leaderboard-status" aria-live="polite"></span>
+        </div>
+        <div class="home-table-wrap">
+          <table class="home-table">
+            <thead><tr><th>Rank</th><th>Player</th><th>Best wave</th><th>Towers built</th><th>Date</th></tr></thead>
+            <tbody id="leaderboard-rows"></tbody>
+          </table>
+        </div>
+        <div class="leaderboard-personal" id="leaderboard-personal">Sign in to see your personal rank.</div>
+      </section>
+      <section class="home-content" role="tabpanel" id="home-panel-profile" aria-labelledby="home-tab-profile">
+        <h2>Profile &amp; Medals</h2>
+        <p class="home-lead">Track your island career and unlock medals as you defend further.</p>
+        <div class="profile-layout">
+          <div class="home-card">
+            <div id="profile-auth-view">
+              <h3 id="profile-auth-title">Sign in to your commander profile</h3>
+              <p class="home-lead" id="profile-auth-description">Create an account to appear on the global leaderboard.</p>
+              <form class="profile-form" id="profile-auth-form">
+                <div id="profile-callsign-field"><label for="profile-callsign">Codename</label><input id="profile-callsign" name="codename" minlength="3" maxlength="20" pattern="[A-Za-z0-9_ ]{3,20}" autocomplete="username" required placeholder="IslandCommander"></div>
+                <div><label for="profile-password">Password</label><input id="profile-password" name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></div>
+                <button class="btn btn-primary" id="profile-submit" type="submit">Create account</button>
+                <small class="profile-status">Remember your codename &amp; password — no email needed!</small>
+                <button class="profile-switch" type="button" id="profile-mode-toggle">Already registered? Sign in</button>
+                <div class="profile-status" id="profile-auth-status" aria-live="polite"></div>
+              </form>
+            </div>
+            <div id="profile-signed-in" hidden>
+              <h3 id="profile-player-name"></h3>
+              <p class="home-lead" id="profile-player-login"></p>
+              <div class="profile-status" id="profile-session-status" aria-live="polite"></div>
+              <button class="btn" id="profile-sign-out" style="margin-top:10px;">Sign out</button>
+            </div>
+          </div>
+          <div>
+            <div class="home-records" style="margin:0 0 12px;">
+              <div class="home-record"><div class="home-record-label">Enemies defeated · this device</div><div class="home-record-value" id="profile-enemies">0</div></div>
+              <div class="home-record"><div class="home-record-label">Bosses slain · this device</div><div class="home-record-value" id="profile-bosses">0</div></div>
+              <div class="home-record"><div class="home-record-label">Highest HQ level · this device</div><div class="home-record-value" id="profile-hq-level">1</div></div>
+            </div>
+            <div class="home-card">
+              <h3 style="margin-bottom:10px;">Medals</h3>
+              <div class="medal-grid" id="profile-medals"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="welcome-modal" class="modal-bg" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <h2 id="welcome-title">Welcome to Defend POLO TD by RDN</h2>
+      <p>Build up to 300 towers, upgrade buildings, and survive the endless waves.</p>
+      <button class="btn btn-primary" id="welcome-play-btn" style="min-width:120px;padding:11px 20px;">PLAY</button>
+    </div>
+  </div>
+
+  <!-- Rotate Phone Prompt -->
+  <div id="rotate-prompt" class="enabled">
+    <div class="rotate-icon">📱</div>
+    <h2 style="font-size:20px;font-weight:900;">Rotate for Best View</h2>
+    <p style="font-size:13px;color:var(--muted);max-width:260px;"><strong>DEFEND POLO</strong> plays best in landscape mode so you can command all 300 road nodes across the island.</p>
+    <button class="btn btn-primary" id="btn-dismiss-rotate" style="padding:10px 18px;">Play in Portrait Anyway</button>
+  </div>
+
+  <!-- Enemy Codex Modal -->
+  <div id="codex-modal" class="modal-bg">
+    <div class="modal-card" style="max-width:560px;text-align:left;max-height:85vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 style="font-size:18px;margin:0;">Enemy Roster (A–H) · Wave <span id="codex-wave">1</span></h2>
+        <button class="insp-close" id="btn-codex-close">×</button>
+      </div>
+      <p style="font-size:11px;margin-bottom:10px;">Count grows every wave. All HP jumps steeply every <strong>5 waves</strong> (×2.15). Only <strong>Very Fast (C)</strong> speeds up every <strong>20 waves</strong> (+18%). Drops: <strong>1G / 2G / 3G</strong>, Boss <strong>20G</strong>.</p>
+      <div id="codex-list" style="display:grid;gap:6px;"></div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="modal" class="modal-bg">
+    <div class="modal-card">
+      <div style="font-size:11px;font-weight:800;color:var(--gold);letter-spacing:0.1em;margin-bottom:4px;">DEFEND POLO · TD BY RDN</div>
+      <h2 id="modal-title">Power Plant Lost</h2>
+      <p id="modal-text"></p>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-cyan" id="btn-modal-share" style="flex:1;padding:11px;font-size:13px;">📤 Share Score</button>
+        <button class="btn btn-primary" id="btn-modal-restart" style="flex:1;padding:11px;font-size:13px;">Play Again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // === ASSETS (Separate files in PWA bundle; auto-inlined in Canvas preview) ===
+  const MAP_SRC = "island-map.jpg";
+  const TOWER_ICON_SRC = {
+    scout:  "icons/scout.png",
+    mortar: "icons/mortar.png",
+    tesla:  "icons/tesla.png",
+    cryo:   "icons/cryo.png",
+    radar:  "icons/radar.png",
+    stun:   "icons/stun.png"
+  };
+  const WORLD_W = 1152;
+  const WORLD_H = 864;
+  const SUPABASE_URL = 'https://bwoniihmnuraesapmgzg.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ3b25paWhtbnVyYWVzYXBtZ3pnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MDAwMDMsImV4cCI6MjExMzM3NjAwM30.gp1dT5KjOYCnsLf_Qq5rtO4qxI5y4lCf3wJ-p-zfuY8';
+
+  // === EXACT MATHEMATICAL BLUEPRINT (Paths & 300 Nodes) ===
+  const PATHS = [{"id":"ne","name":"Quipot Bridge (NE)","color":"#fbbf24","unlockWave":1,"pts":[[840.0,88.0],[838.7866875,89.00675000000001],[837.4035,90.214],[835.8605625,91.60225],[834.1679999999999,93.152],[832.3359375,94.84375],[830.3745,96.658],[828.2938125000001,98.57525],[826.104,100.57600000000001],[823.8151875000001,102.64075],[821.4375,104.75],[818.9810625,106.88425000000001],[816.456,109.024],[813.8724374999999,111.14975000000001],[811.2405,113.242],[808.5703125,115.28125],[805.8720000000001,117.248],[803.1556875,119.12275000000001],[800.4315,120.886],[797.7095625,122.51825000000001],[795.0,124.0],[792.2430625,125.344375],[789.3795,126.585],[786.4201875,127.73312499999999],[783.376,128.8],[780.2578125,129.796875],[777.0764999999999,130.735],[773.8429375000001,131.625625],[770.568,132.48],[767.2625625000001,133.309375],[763.9375,134.125],[760.6036875,134.93812499999999],[757.2719999999999,135.76000000000002],[753.9533124999999,136.60187499999998],[750.6585,137.475],[747.3984375,138.390625],[744.184,139.36],[741.0260625000001,140.394375],[737.9355,141.505],[734.9231875,142.703125],[732.0,144.0],[729.0900624999999,145.4245],[726.1205,146.986],[723.1066875,148.6665],[720.064,150.448],[717.0078125,152.3125],[713.9535,154.242],[710.9164375,156.2185],[707.912,158.22400000000002],[704.9555624999999,160.2405],[702.0625,162.25],[699.2481875,164.2345],[696.528,166.176],[693.9173125,168.0565],[691.4315,169.858],[689.0859375,171.5625],[686.896,173.152],[684.8770625,174.6085],[683.0445,175.91400000000002],[681.4136874999999,177.0505],[680,178],[678.7402500000001,179.25737500000002],[677.272,180.71900000000002],[675.6117499999999,182.369125],[673.7760000000001,184.19199999999998],[671.78125,186.171875],[669.6440000000001,188.293],[667.38075,190.539625],[665.0079999999999,192.896],[662.54225,195.346375],[660.0,197.875],[657.3977500000001,200.466125],[654.752,203.104],[652.0792499999999,205.772875],[649.3960000000001,208.457],[646.71875,211.140625],[644.0640000000001,213.808],[641.44825,216.443375],[638.8879999999999,219.03099999999998],[636.39975,221.555125],[634.0,224.0],[631.611875,226.412125],[629.155,228.84700000000004],[626.640625,231.302375],[624.08,233.77599999999998],[621.484375,236.265625],[618.8649999999999,238.769],[616.233125,241.28387500000002],[613.6000000000001,243.808],[610.9768750000001,246.339125],[608.375,248.875],[605.805625,251.413375],[603.28,253.95200000000003],[600.809375,256.488625],[598.405,259.021],[596.078125,261.546875],[593.8399999999999,264.06399999999996],[591.701875,266.570125],[589.675,269.063],[587.770625,271.54037500000004],[586.0,274.0],[584.3444999999999,276.502125],[582.776,279.097],[581.2914999999999,281.767375],[579.888,284.496],[578.5625,287.265625],[577.312,290.059],[576.1335,292.85887499999995],[575.024,295.648],[573.9805,298.409125],[573.0,301.125],[572.0795,303.77837500000004],[571.216,306.352],[570.4065,308.82862500000005],[569.6480000000001,311.191],[568.9375,313.421875],[568.2719999999999,315.50399999999996],[567.6485,317.420125],[567.064,319.153],[566.5155000000001,320.685375],[566,322],[564.525548696845,322.926268861454],[562.7846364883402,324.0274348422497],[560.800925925926,325.287037037037],[558.5980795610425,326.6886145404664],[556.1997599451304,328.2157064471879],[553.6296296296297,329.85185185185185],[550.9113511659807,331.5805898491084],[548.0685871056241,333.3854595336077],[545.125,335.25],[542.1042524005487,337.1577503429355],[539.0300068587106,339.0922496570645],[535.9259259259259,341.037037037037],[532.8156721536351,342.9756515775034],[529.7229080932785,344.89163237311385],[526.6712962962963,346.76851851851853],[523.6844993141289,348.5898491083676],[520.7861796982168,350.33916323731137],[518.0,352.0],[515.2630315500686,353.610939643347],[512.4993141289438,355.22085048010973],[509.71296296296293,356.8287037037037],[506.9080932784636,358.4334705075446],[504.0888203017833,360.034122085048],[501.2592592592593,361.6296296296297],[498.4235253772291,363.21896433470505],[495.5857338820302,364.80109739369],[492.75,366.375],[489.920438957476,367.9396433470507],[487.1011659807956,369.4939986282579],[484.29629629629625,371.037037037037],[481.5099451303155,372.56772976680384],[478.7462277091907,374.08504801097394],[476.0092592592593,375.587962962963],[473.30315500685873,377.0754458161866],[470.6320301783265,378.54646776406037],[468.0,380.0],[465.34276406035667,381.46742112482855],[462.6063100137174,382.97393689986285],[459.8101851851852,384.50925925925924],[456.9739368998628,386.06310013717416],[454.1171124828532,387.62517146776406],[451.25925925925924,389.1851851851852],[448.4199245541838,390.73285322359396],[445.6186556927297,392.2578875171468],[442.875,393.75],[440.20850480109743,395.19890260631],[437.63871742112485,396.59430727023323],[435.1851851851852,397.92592592592587],[432.8674554183813,399.1834705075446],[430.70507544581625,400.35665294924553],[428.7175925925926,401.4351851851852],[426.9245541838134,402.4087791495199],[425.3455075445816,403.26714677640604],[424,404],[422.6735,404.63475000000005],[421.10800000000006,405.33799999999997],[419.32449999999994,406.10825],[417.344,406.94399999999996],[415.1875,407.84375],[412.876,408.80600000000004],[410.4305,409.82924999999994],[407.87199999999996,410.91200000000003],[405.22149999999993,412.05274999999995],[402.5,413.25],[399.7285,414.50225000000006],[396.928,415.808],[394.11949999999996,417.16575000000006],[391.32399999999996,418.574],[388.5625,420.03125],[385.856,421.536],[383.2255,423.08675],[380.69199999999995,424.68199999999996],[378.2765,426.32025],[376.0,428.0],[373.78625000000005,429.744],[371.55,431.572],[369.29875,433.478],[367.03999999999996,435.456],[364.78125,437.5],[362.53,439.604],[360.29375,441.76199999999994],[358.08,443.968],[355.89625,446.216],[353.75,448.5],[351.64875,450.81399999999996],[349.6,453.152],[347.6112499999999,455.50800000000004],[345.69,457.87600000000003],[343.84375,460.25],[342.08000000000004,462.62399999999997],[340.40625000000006,464.99199999999996],[338.83,467.348],[337.35875,469.68600000000004],[336.0,472.0],[334.718375,474.312125],[333.477,476.64700000000005],[332.28112500000003,479.002375],[331.13599999999997,481.376],[330.046875,483.765625],[329.019,486.169],[328.057625,488.58387500000003],[327.168,491.008],[326.35537500000004,493.439125],[325.625,495.875],[324.982125,498.313375],[324.43199999999996,500.752],[323.979875,503.188625],[323.63100000000003,505.621],[323.390625,508.046875],[323.264,510.464],[323.256375,512.870125],[323.37300000000005,515.2629999999999],[323.619125,517.6403750000001],[324.0,520.0],[324.56425,522.349875],[325.344,524.6990000000001],[326.31975,527.046625],[327.472,529.3919999999999],[328.78125,531.734375],[330.228,534.073],[331.79274999999996,536.4071250000001],[333.456,538.736],[335.19825,541.058875],[337.0,543.375],[338.84175,545.683625],[340.704,547.984],[342.56725000000006,550.2753749999999],[344.412,552.557],[346.21875,554.828125],[347.96799999999996,557.0880000000001],[349.64025,559.3358750000001],[351.216,561.5709999999999],[352.67575000000005,563.7926249999999],[354.0,566.0],[355.249375,568.240125],[356.495,570.5509999999999],[357.733125,572.9183750000001],[358.96,575.3279999999999],[360.171875,577.765625],[361.365,580.217],[362.535625,582.667875],[363.68,585.104],[364.794375,587.511125],[365.875,589.875],[366.918125,592.1813750000001],[367.92,594.4159999999999],[368.876875,596.564625],[369.785,598.6129999999999],[370.640625,600.546875],[371.44,602.3520000000001],[372.179375,604.014125],[372.855,605.519],[373.463125,606.8523749999999],[374,608]]},{"id":"nw","name":"Tabing Ilog (NW)","color":"#38bdf8","unlockWave":2,"pts":[[352.0,58.0],[354.116375,59.028375000000004],[356.551,60.207],[359.282125,61.526125],[362.288,62.976],[365.546875,64.546875],[369.037,66.229],[372.73662499999995,68.01262500000001],[376.624,69.888],[380.677375,71.845375],[384.875,73.875],[389.19512499999996,75.96712500000001],[393.616,78.112],[398.115875,80.29987499999999],[402.673,82.52099999999999],[407.265625,84.765625],[411.872,87.024],[416.470375,89.286375],[421.039,91.54299999999999],[425.556125,93.78412499999999],[430.0,96.0],[434.46774999999997,98.264875],[439.062,100.649],[443.76925,103.136625],[448.576,105.71199999999999],[453.46875,108.359375],[458.43399999999997,111.063],[463.45825,113.80712500000001],[468.528,116.57600000000001],[473.62975000000006,119.353875],[478.75,122.125],[483.87525,124.873625],[488.992,127.584],[494.08675,130.240375],[499.1460000000001,132.827],[504.15625,135.328125],[509.1039999999999,137.72799999999998],[513.97575,140.010875],[518.758,142.161],[523.43725,144.16262500000002],[528.0,146.0],[532.4752500000001,147.686375],[536.9019999999999,149.251],[541.28175,150.702125],[545.616,152.048],[549.90625,153.296875],[554.154,154.457],[558.3607499999999,155.536625],[562.528,156.544],[566.65725,157.48737500000001],[570.75,158.375],[574.80775,159.215125],[578.832,160.016],[582.82425,160.78587499999998],[586.7860000000001,161.533],[590.71875,162.265625],[594.624,162.992],[598.50325,163.720375],[602.358,164.459],[606.18975,165.216125],[610.0,166.0],[613.8538749999999,166.79475000000002],[617.801,167.57799999999997],[621.819625,168.34825],[625.888,169.10399999999998],[629.984375,169.84375],[634.087,170.566],[638.174125,171.26925],[642.2239999999999,171.95200000000003],[646.2148750000001,172.61274999999998],[650.125,173.25],[653.9326249999999,173.86225000000002],[657.616,174.448],[661.153375,175.00575],[664.523,175.534],[667.703125,176.03125],[670.672,176.496],[673.407875,176.92675],[675.889,177.322],[678.0936250000001,177.68024999999997],[680,178],[678.7402500000001,179.25737500000002],[677.272,180.71900000000002],[675.6117499999999,182.369125],[673.7760000000001,184.19199999999998],[671.78125,186.171875],[669.6440000000001,188.293],[667.38075,190.539625],[665.0079999999999,192.896],[662.54225,195.346375],[660.0,197.875],[657.3977500000001,200.466125],[654.752,203.104],[652.0792499999999,205.772875],[649.3960000000001,208.457],[646.71875,211.140625],[644.0640000000001,213.808],[641.44825,216.443375],[638.8879999999999,219.03099999999998],[636.39975,221.555125],[634.0,224.0],[631.611875,226.412125],[629.155,228.84700000000004],[626.640625,231.302375],[624.08,233.77599999999998],[621.484375,236.265625],[618.8649999999999,238.769],[616.233125,241.28387500000002],[613.6000000000001,243.808],[610.9768750000001,246.339125],[608.375,248.875],[605.805625,251.413375],[603.28,253.95200000000003],[600.809375,256.488625],[598.405,259.021],[596.078125,261.546875],[593.8399999999999,264.06399999999996],[591.701875,266.570125],[589.675,269.063],[587.770625,271.54037500000004],[586.0,274.0],[584.3444999999999,276.502125],[582.776,279.097],[581.2914999999999,281.767375],[579.888,284.496],[578.5625,287.265625],[577.312,290.059],[576.1335,292.85887499999995],[575.024,295.648],[573.9805,298.409125],[573.0,301.125],[572.0795,303.77837500000004],[571.216,306.352],[570.4065,308.82862500000005],[569.6480000000001,311.191],[568.9375,313.421875],[568.2719999999999,315.50399999999996],[567.6485,317.420125],[567.064,319.153],[566.5155000000001,320.685375],[566,322],[564.525548696845,322.926268861454],[562.7846364883402,324.0274348422497],[560.800925925926,325.287037037037],[558.5980795610425,326.6886145404664],[556.1997599451304,328.2157064471879],[553.6296296296297,329.85185185185185],[550.9113511659807,331.5805898491084],[548.0685871056241,333.3854595336077],[545.125,335.25],[542.1042524005487,337.1577503429355],[539.0300068587106,339.0922496570645],[535.9259259259259,341.037037037037],[532.8156721536351,342.9756515775034],[529.7229080932785,344.89163237311385],[526.6712962962963,346.76851851851853],[523.6844993141289,348.5898491083676],[520.7861796982168,350.33916323731137],[518.0,352.0],[515.2630315500686,353.610939643347],[512.4993141289438,355.22085048010973],[509.71296296296293,356.8287037037037],[506.9080932784636,358.4334705075446],[504.0888203017833,360.034122085048],[501.2592592592593,361.6296296296297],[498.4235253772291,363.21896433470505],[495.5857338820302,364.80109739369],[492.75,366.375],[489.920438957476,367.9396433470507],[487.1011659807956,369.4939986282579],[484.29629629629625,371.037037037037],[481.5099451303155,372.56772976680384],[478.7462277091907,374.08504801097394],[476.0092592592593,375.587962962963],[473.30315500685873,377.0754458161866],[470.6320301783265,378.54646776406037],[468.0,380.0],[465.34276406035667,381.46742112482855],[462.6063100137174,382.97393689986285],[459.8101851851852,384.50925925925924],[456.9739368998628,386.06310013717416],[454.1171124828532,387.62517146776406],[451.25925925925924,389.1851851851852],[448.4199245541838,390.73285322359396],[445.6186556927297,392.2578875171468],[442.875,393.75],[440.20850480109743,395.19890260631],[437.63871742112485,396.59430727023323],[435.1851851851852,397.92592592592587],[432.8674554183813,399.1834705075446],[430.70507544581625,400.35665294924553],[428.7175925925926,401.4351851851852],[426.9245541838134,402.4087791495199],[425.3455075445816,403.26714677640604],[424,404],[422.6735,404.63475000000005],[421.10800000000006,405.33799999999997],[419.32449999999994,406.10825],[417.344,406.94399999999996],[415.1875,407.84375],[412.876,408.80600000000004],[410.4305,409.82924999999994],[407.87199999999996,410.91200000000003],[405.22149999999993,412.05274999999995],[402.5,413.25],[399.7285,414.50225000000006],[396.928,415.808],[394.11949999999996,417.16575000000006],[391.32399999999996,418.574],[388.5625,420.03125],[385.856,421.536],[383.2255,423.08675],[380.69199999999995,424.68199999999996],[378.2765,426.32025],[376.0,428.0],[373.78625000000005,429.744],[371.55,431.572],[369.29875,433.478],[367.03999999999996,435.456],[364.78125,437.5],[362.53,439.604],[360.29375,441.76199999999994],[358.08,443.968],[355.89625,446.216],[353.75,448.5],[351.64875,450.81399999999996],[349.6,453.152],[347.6112499999999,455.50800000000004],[345.69,457.87600000000003],[343.84375,460.25],[342.08000000000004,462.62399999999997],[340.40625000000006,464.99199999999996],[338.83,467.348],[337.35875,469.68600000000004],[336.0,472.0],[334.718375,474.312125],[333.477,476.64700000000005],[332.28112500000003,479.002375],[331.13599999999997,481.376],[330.046875,483.765625],[329.019,486.169],[328.057625,488.58387500000003],[327.168,491.008],[326.35537500000004,493.439125],[325.625,495.875],[324.982125,498.313375],[324.43199999999996,500.752],[323.979875,503.188625],[323.63100000000003,505.621],[323.390625,508.046875],[323.264,510.464],[323.256375,512.870125],[323.37300000000005,515.2629999999999],[323.619125,517.6403750000001],[324.0,520.0],[324.56425,522.349875],[325.344,524.6990000000001],[326.31975,527.046625],[327.472,529.3919999999999],[328.78125,531.734375],[330.228,534.073],[331.79274999999996,536.4071250000001],[333.456,538.736],[335.19825,541.058875],[337.0,543.375],[338.84175,545.683625],[340.704,547.984],[342.56725000000006,550.2753749999999],[344.412,552.557],[346.21875,554.828125],[347.96799999999996,557.0880000000001],[349.64025,559.3358750000001],[351.216,561.5709999999999],[352.67575000000005,563.7926249999999],[354.0,566.0],[355.249375,568.240125],[356.495,570.5509999999999],[357.733125,572.9183750000001],[358.96,575.3279999999999],[360.171875,577.765625],[361.365,580.217],[362.535625,582.667875],[363.68,585.104],[364.794375,587.511125],[365.875,589.875],[366.918125,592.1813750000001],[367.92,594.4159999999999],[368.876875,596.564625],[369.785,598.6129999999999],[370.640625,600.546875],[371.44,602.3520000000001],[372.179375,604.014125],[372.855,605.519],[373.463125,606.8523749999999],[374,608]]},{"id":"w","name":"Balete Beach (W)","color":"#a78bfa","unlockWave":3,"pts":[[224.0,328.0],[226.08525,328.541625],[228.522,329.163],[231.28175,329.858875],[234.33599999999998,330.624],[237.65625,331.453125],[241.214,332.34099999999995],[244.98075,333.282375],[248.928,334.27200000000005],[253.02725,335.304625],[257.25,336.375],[261.56775,337.477875],[265.952,338.608],[270.37425,339.760125],[274.806,340.929],[279.21875,342.109375],[283.584,343.296],[287.87325000000004,344.483625],[292.058,345.667],[296.1097500000001,346.840875],[300.0,348.0],[303.83325,349.15987499999994],[307.726,350.33900000000006],[311.66774999999996,351.53662499999996],[315.64799999999997,352.75200000000007],[319.65625,353.984375],[323.682,355.233],[327.71475,356.49712500000004],[331.74399999999997,357.77599999999995],[335.75924999999995,359.06887500000005],[339.75,360.375],[343.70575,361.69362499999994],[347.61600000000004,363.024],[351.47025,364.365375],[355.258,365.717],[358.96875,367.078125],[362.592,368.448],[366.11725,369.825875],[369.53399999999993,371.211],[372.83175,372.60262500000005],[376.0,374.0],[379.08875,375.445375],[382.15,376.973],[385.17625000000004,378.570125],[388.15999999999997,380.224],[391.09375,381.921875],[393.97,383.65099999999995],[396.78125,385.398625],[399.52000000000004,387.152],[402.17875,388.89837500000004],[404.75,390.625],[407.22625000000005,392.319125],[409.59999999999997,393.96799999999996],[411.86375000000004,395.55887499999994],[414.01,397.079],[416.03125,398.515625],[417.92,399.856],[419.66875,401.087375],[421.27,402.197],[422.71624999999995,403.172125],[424,404],[422.6735,404.63475000000005],[421.10800000000006,405.33799999999997],[419.32449999999994,406.10825],[417.344,406.94399999999996],[415.1875,407.84375],[412.876,408.80600000000004],[410.4305,409.82924999999994],[407.87199999999996,410.91200000000003],[405.22149999999993,412.05274999999995],[402.5,413.25],[399.7285,414.50225000000006],[396.928,415.808],[394.11949999999996,417.16575000000006],[391.32399999999996,418.574],[388.5625,420.03125],[385.856,421.536],[383.2255,423.08675],[380.69199999999995,424.68199999999996],[378.2765,426.32025],[376.0,428.0],[373.78625000000005,429.744],[371.55,431.572],[369.29875,433.478],[367.03999999999996,435.456],[364.78125,437.5],[362.53,439.604],[360.29375,441.76199999999994],[358.08,443.968],[355.89625,446.216],[353.75,448.5],[351.64875,450.81399999999996],[349.6,453.152],[347.6112499999999,455.50800000000004],[345.69,457.87600000000003],[343.84375,460.25],[342.08000000000004,462.62399999999997],[340.40625000000006,464.99199999999996],[338.83,467.348],[337.35875,469.68600000000004],[336.0,472.0],[334.718375,474.312125],[333.477,476.64700000000005],[332.28112500000003,479.002375],[331.13599999999997,481.376],[330.046875,483.765625],[329.019,486.169],[328.057625,488.58387500000003],[327.168,491.008],[326.35537500000004,493.439125],[325.625,495.875],[324.982125,498.313375],[324.43199999999996,500.752],[323.979875,503.188625],[323.63100000000003,505.621],[323.390625,508.046875],[323.264,510.464],[323.256375,512.870125],[323.37300000000005,515.2629999999999],[323.619125,517.6403750000001],[324.0,520.0],[324.56425,522.349875],[325.344,524.6990000000001],[326.31975,527.046625],[327.472,529.3919999999999],[328.78125,531.734375],[330.228,534.073],[331.79274999999996,536.4071250000001],[333.456,538.736],[335.19825,541.058875],[337.0,543.375],[338.84175,545.683625],[340.704,547.984],[342.56725000000006,550.2753749999999],[344.412,552.557],[346.21875,554.828125],[347.96799999999996,557.0880000000001],[349.64025,559.3358750000001],[351.216,561.5709999999999],[352.67575000000005,563.7926249999999],[354.0,566.0],[355.249375,568.240125],[356.495,570.5509999999999],[357.733125,572.9183750000001],[358.96,575.3279999999999],[360.171875,577.765625],[361.365,580.217],[362.535625,582.667875],[363.68,585.104],[364.794375,587.511125],[365.875,589.875],[366.918125,592.1813750000001],[367.92,594.4159999999999],[368.876875,596.564625],[369.785,598.6129999999999],[370.640625,600.546875],[371.44,602.3520000000001],[372.179375,604.014125],[372.855,605.519],[373.463125,606.8523749999999],[374,608]]},{"id":"se","name":"Pagbilao Chica (SE)","color":"#fb7185","unlockWave":4,"pts":[[836.0,782.0],[837.22625,780.546875],[838.69,778.895],[840.3687499999999,777.055625],[842.24,775.0400000000001],[844.28125,772.859375],[846.47,770.525],[848.78375,768.048125],[851.2,765.44],[853.69625,762.7118750000001],[856.25,759.875],[858.83875,756.940625],[861.44,753.92],[864.03125,750.824375],[866.59,747.665],[869.09375,744.453125],[871.52,741.1999999999999],[873.8462499999999,737.9168749999999],[876.05,734.615],[878.1087499999999,731.3056250000001],[880.0,728.0],[881.76575,724.6557500000001],[883.466,721.226],[885.10525,717.7152500000001],[886.6880000000001,714.1279999999999],[888.21875,710.46875],[889.702,706.7420000000001],[891.14225,702.9522499999999],[892.544,699.104],[893.91175,695.20175],[895.25,691.25],[896.5632499999999,687.25325],[897.8560000000001,683.216],[899.13275,679.14275],[900.398,675.0379999999999],[901.65625,670.90625],[902.9119999999999,666.7520000000001],[904.16975,662.57975],[905.434,658.394],[906.7092500000001,654.1992499999999],[908.0,650.0],[909.3306249999999,645.7446249999999],[910.715,641.3870000000001],[912.141875,636.9398749999999],[913.6,632.416],[915.078125,627.828125],[916.5649999999999,623.1889999999999],[918.0493749999999,618.511375],[919.52,613.808],[920.965625,609.091625],[922.375,604.375],[923.7368749999999,599.670875],[925.04,594.9920000000001],[926.2731249999999,590.351125],[927.4250000000001,585.7610000000001],[928.484375,581.234375],[929.44,576.7839999999999],[930.2806250000001,572.422625],[930.9949999999999,568.163],[931.571875,564.017875],[932.0,560.0],[932.300375,556.0703749999999],[932.503,552.1830000000001],[932.6101249999999,548.340125],[932.624,544.5440000000001],[932.546875,540.796875],[932.3810000000001,537.101],[932.128625,533.4586250000001],[931.7919999999999,529.872],[931.373375,526.343375],[930.875,522.875],[930.2991250000001,519.469125],[929.648,516.128],[928.923875,512.853875],[928.129,509.649],[927.265625,506.515625],[926.336,503.456],[925.342375,500.472375],[924.2869999999999,497.567],[923.172125,494.742125],[922.0,492.0],[920.772125,489.35400000000004],[919.487,486.81200000000007],[918.142375,484.368],[916.736,482.01599999999996],[915.265625,479.75],[913.7289999999999,477.564],[912.123875,475.452],[910.448,473.40799999999996],[908.6991250000001,471.426],[906.875,469.5],[904.9733749999999,467.624],[902.992,465.79200000000003],[900.9286249999999,463.998],[898.7810000000001,462.236],[896.546875,460.5],[894.224,458.784],[891.8101250000001,457.082],[889.303,455.388],[886.700375,453.696],[884.0,452.0],[881.1885,450.32212499999997],[878.258,448.687],[875.2145,447.09237499999995],[872.064,445.536],[868.8125,444.015625],[865.466,442.529],[862.0305,441.07387500000004],[858.512,439.64799999999997],[854.9165,438.249125],[851.25,436.875],[847.5185,435.52337500000004],[843.728,434.192],[839.8845,432.878625],[835.994,431.581],[832.0625,430.296875],[828.096,429.024],[824.1005,427.760125],[820.082,426.503],[816.0465,425.25037499999996],[812.0,424.0],[807.8325000000001,422.7955],[803.4499999999999,421.674],[798.8825,420.62350000000004],[794.16,419.632],[789.3125,418.6875],[784.3700000000001,417.77799999999996],[779.3625,416.8915],[774.3199999999999,416.016],[769.2724999999999,415.1395],[764.25,414.25],[759.2825,413.3355],[754.4,412.38399999999996],[749.6325,411.38349999999997],[745.01,410.322],[740.5625,409.1875],[736.32,407.968],[732.3125,406.6515],[728.5699999999999,405.226],[725.1225,403.67949999999996],[722.0,402.0],[719.213,400.16287500000004],[716.734,398.163],[714.5360000000001,396.017625],[712.592,393.744],[710.875,391.359375],[709.358,388.881],[708.014,386.326125],[706.816,383.712],[705.7370000000001,381.05587499999996],[704.75,378.375],[703.828,375.686625],[702.9440000000001,373.00800000000004],[702.071,370.356375],[701.1820000000001,367.749],[700.25,365.203125],[699.2479999999999,362.736],[698.149,360.364875],[696.9259999999999,358.10699999999997],[695.552,355.979625],[694.0,354.0],[692.387375,352.12025],[690.839,350.282],[689.339125,348.48675000000003],[687.872,346.736],[686.421875,345.03125],[684.9730000000001,343.374],[683.509625,341.76575],[682.0159999999998,340.20799999999997],[680.476375,338.70225],[678.875,337.25],[677.196125,335.85275],[675.4240000000001,334.512],[673.542875,333.22925],[671.537,332.006],[669.390625,330.84375],[667.0880000000001,329.744],[664.613375,328.70824999999996],[661.951,327.73800000000006],[659.0851250000001,326.83475],[656.0,326.0],[652.566375,325.25374999999997],[648.701,324.61],[644.457125,324.06125000000003],[639.888,323.6],[635.046875,323.21875],[629.987,322.91],[624.761625,322.66625],[619.424,322.48],[614.027375,322.34375],[608.625,322.25],[603.270125,322.19125],[598.0160000000001,322.15999999999997],[592.915875,322.14875000000006],[588.023,322.15],[583.390625,322.15625],[579.0719999999999,322.15999999999997],[575.1203750000001,322.15374999999995],[571.5889999999999,322.13],[568.531125,322.08125],[566,322],[564.525548696845,322.926268861454],[562.7846364883402,324.0274348422497],[560.800925925926,325.287037037037],[558.5980795610425,326.6886145404664],[556.1997599451304,328.2157064471879],[553.6296296296297,329.85185185185185],[550.9113511659807,331.5805898491084],[548.0685871056241,333.3854595336077],[545.125,335.25],[542.1042524005487,337.1577503429355],[539.0300068587106,339.0922496570645],[535.9259259259259,341.037037037037],[532.8156721536351,342.9756515775034],[529.7229080932785,344.89163237311385],[526.6712962962963,346.76851851851853],[523.6844993141289,348.5898491083676],[520.7861796982168,350.33916323731137],[518.0,352.0],[515.2630315500686,353.610939643347],[512.4993141289438,355.22085048010973],[509.71296296296293,356.8287037037037],[506.9080932784636,358.4334705075446],[504.0888203017833,360.034122085048],[501.2592592592593,361.6296296296297],[498.4235253772291,363.21896433470505],[495.5857338820302,364.80109739369],[492.75,366.375],[489.920438957476,367.9396433470507],[487.1011659807956,369.4939986282579],[484.29629629629625,371.037037037037],[481.5099451303155,372.56772976680384],[478.7462277091907,374.08504801097394],[476.0092592592593,375.587962962963],[473.30315500685873,377.0754458161866],[470.6320301783265,378.54646776406037],[468.0,380.0],[465.34276406035667,381.46742112482855],[462.6063100137174,382.97393689986285],[459.8101851851852,384.50925925925924],[456.9739368998628,386.06310013717416],[454.1171124828532,387.62517146776406],[451.25925925925924,389.1851851851852],[448.4199245541838,390.73285322359396],[445.6186556927297,392.2578875171468],[442.875,393.75],[440.20850480109743,395.19890260631],[437.63871742112485,396.59430727023323],[435.1851851851852,397.92592592592587],[432.8674554183813,399.1834705075446],[430.70507544581625,400.35665294924553],[428.7175925925926,401.4351851851852],[426.9245541838134,402.4087791495199],[425.3455075445816,403.26714677640604],[424,404],[422.6735,404.63475000000005],[421.10800000000006,405.33799999999997],[419.32449999999994,406.10825],[417.344,406.94399999999996],[415.1875,407.84375],[412.876,408.80600000000004],[410.4305,409.82924999999994],[407.87199999999996,410.91200000000003],[405.22149999999993,412.05274999999995],[402.5,413.25],[399.7285,414.50225000000006],[396.928,415.808],[394.11949999999996,417.16575000000006],[391.32399999999996,418.574],[388.5625,420.03125],[385.856,421.536],[383.2255,423.08675],[380.69199999999995,424.68199999999996],[378.2765,426.32025],[376.0,428.0],[373.78625000000005,429.744],[371.55,431.572],[369.29875,433.478],[367.03999999999996,435.456],[364.78125,437.5],[362.53,439.604],[360.29375,441.76199999999994],[358.08,443.968],[355.89625,446.216],[353.75,448.5],[351.64875,450.81399999999996],[349.6,453.152],[347.6112499999999,455.50800000000004],[345.69,457.87600000000003],[343.84375,460.25],[342.08000000000004,462.62399999999997],[340.40625000000006,464.99199999999996],[338.83,467.348],[337.35875,469.68600000000004],[336.0,472.0],[334.718375,474.312125],[333.477,476.64700000000005],[332.28112500000003,479.002375],[331.13599999999997,481.376],[330.046875,483.765625],[329.019,486.169],[328.057625,488.58387500000003],[327.168,491.008],[326.35537500000004,493.439125],[325.625,495.875],[324.982125,498.313375],[324.43199999999996,500.752],[323.979875,503.188625],[323.63100000000003,505.621],[323.390625,508.046875],[323.264,510.464],[323.256375,512.870125],[323.37300000000005,515.2629999999999],[323.619125,517.6403750000001],[324.0,520.0],[324.56425,522.349875],[325.344,524.6990000000001],[326.31975,527.046625],[327.472,529.3919999999999],[328.78125,531.734375],[330.228,534.073],[331.79274999999996,536.4071250000001],[333.456,538.736],[335.19825,541.058875],[337.0,543.375],[338.84175,545.683625],[340.704,547.984],[342.56725000000006,550.2753749999999],[344.412,552.557],[346.21875,554.828125],[347.96799999999996,557.0880000000001],[349.64025,559.3358750000001],[351.216,561.5709999999999],[352.67575000000005,563.7926249999999],[354.0,566.0],[355.249375,568.240125],[356.495,570.5509999999999],[357.733125,572.9183750000001],[358.96,575.3279999999999],[360.171875,577.765625],[361.365,580.217],[362.535625,582.667875],[363.68,585.104],[364.794375,587.511125],[365.875,589.875],[366.918125,592.1813750000001],[367.92,594.4159999999999],[368.876875,596.564625],[369.785,598.6129999999999],[370.640625,600.546875],[371.44,602.3520000000001],[372.179375,604.014125],[372.855,605.519],[373.463125,606.8523749999999],[374,608]]}];
+  const PRECOMPUTED_NODES = [{"x":701.0,"y":178.0},{"x":698.2,"y":188.5},{"x":690.5,"y":196.2},{"x":680.0,"y":199.0},{"x":669.5,"y":159.8},{"x":680.0,"y":157.0},{"x":713.0,"y":178.0},{"x":710.5,"y":190.6},{"x":703.3,"y":201.3},{"x":692.6,"y":208.5},{"x":680.0,"y":211.0},{"x":667.4,"y":208.5},{"x":649.5,"y":190.6},{"x":656.7,"y":154.7},{"x":667.4,"y":147.5},{"x":680.0,"y":145.0},{"x":692.6,"y":147.5},{"x":576.5,"y":340.2},{"x":566.0,"y":343.0},{"x":547.8,"y":311.5},{"x":555.5,"y":303.8},{"x":596.5,"y":334.6},{"x":589.3,"y":345.3},{"x":578.6,"y":352.5},{"x":566.0,"y":355.0},{"x":553.4,"y":352.5},{"x":533.0,"y":322.0},{"x":535.5,"y":309.4},{"x":542.7,"y":298.7},{"x":553.4,"y":291.5},{"x":589.3,"y":298.7},{"x":596.5,"y":309.4},{"x":442.2,"y":414.5},{"x":434.5,"y":422.2},{"x":424.0,"y":425.0},{"x":413.5,"y":422.2},{"x":424.0,"y":383.0},{"x":457.0,"y":404.0},{"x":454.5,"y":416.6},{"x":447.3,"y":427.3},{"x":436.6,"y":434.5},{"x":424.0,"y":437.0},{"x":411.4,"y":434.5},{"x":400.7,"y":427.3},{"x":391.0,"y":404.0},{"x":411.4,"y":373.5},{"x":424.0,"y":371.0},{"x":436.6,"y":373.5},{"x":408.4,"y":67.5},{"x":394.4,"y":96.3},{"x":419.4,"y":72.9},{"x":405.3,"y":101.6},{"x":430.3,"y":78.3},{"x":416.1,"y":107.0},{"x":441.3,"y":83.8},{"x":426.8,"y":112.3},{"x":452.3,"y":89.6},{"x":437.2,"y":117.8},{"x":463.1,"y":95.4},{"x":447.8,"y":123.5},{"x":473.8,"y":101.2},{"x":458.4,"y":129.3},{"x":484.4,"y":107.0},{"x":469.1,"y":135.1},{"x":494.9,"y":112.6},{"x":480.0,"y":140.9},{"x":505.5,"y":118.1},{"x":490.9,"y":146.6},{"x":516.1,"y":123.3},{"x":502.1,"y":152.1},{"x":526.4,"y":128.0},{"x":513.8,"y":157.5},{"x":537.0,"y":132.3},{"x":525.7,"y":162.2},{"x":547.6,"y":135.9},{"x":538.1,"y":166.5},{"x":558.5,"y":139.1},{"x":550.5,"y":170.0},{"x":569.9,"y":141.8},{"x":562.7,"y":173.0},{"x":581.3,"y":144.2},{"x":575.1,"y":175.6},{"x":593.0,"y":146.4},{"x":587.2,"y":177.9},{"x":605.0,"y":148.7},{"x":599.0,"y":180.1},{"x":617.0,"y":151.1},{"x":610.8,"y":182.5},{"x":628.7,"y":153.4},{"x":622.9,"y":184.8},{"x":640.5,"y":155.4},{"x":635.0,"y":187.0},{"x":809.8,"y":133.9},{"x":792.5,"y":107.0},{"x":796.8,"y":140.8},{"x":783.6,"y":145.5},{"x":774.5,"y":114.8},{"x":771.2,"y":148.8},{"x":763.4,"y":117.8},{"x":759.5,"y":151.7},{"x":751.6,"y":120.7},{"x":748.8,"y":154.7},{"x":738.9,"y":124.3},{"x":739.0,"y":158.4},{"x":726.0,"y":129.1},{"x":729.9,"y":163.2},{"x":713.7,"y":135.6},{"x":720.2,"y":169.2},{"x":702.8,"y":142.4},{"x":655.3,"y":225.2},{"x":632.6,"y":202.6},{"x":646.9,"y":233.7},{"x":624.0,"y":211.3},{"x":638.0,"y":242.5},{"x":615.7,"y":219.7},{"x":629.2,"y":251.1},{"x":607.0,"y":227.9},{"x":620.5,"y":259.4},{"x":598.2,"y":236.5},{"x":612.4,"y":267.5},{"x":589.2,"y":245.5},{"x":604.8,"y":275.9},{"x":580.5,"y":255.1},{"x":598.6,"y":283.9},{"x":571.9,"y":266.3},{"x":564.9,"y":278.7},{"x":279.7,"y":325.7},{"x":291.6,"y":328.9},{"x":283.0,"y":359.7},{"x":303.5,"y":332.4},{"x":294.4,"y":363.0},{"x":315.2,"y":335.9},{"x":305.9,"y":366.5},{"x":326.9,"y":339.5},{"x":317.4,"y":370.0},{"x":338.6,"y":343.2},{"x":328.8,"y":373.6},{"x":350.4,"y":347.1},{"x":340.1,"y":377.4},{"x":362.2,"y":351.2},{"x":351.2,"y":381.3},{"x":374.0,"y":355.8},{"x":362.0,"y":385.4},{"x":386.3,"y":361.1},{"x":372.0,"y":389.8},{"x":397.8,"y":367.3},{"x":381.8,"y":395.0},{"x":858.2,"y":732.2},{"x":883.9,"y":751.4},{"x":864.2,"y":723.3},{"x":891.4,"y":740.2},{"x":869.0,"y":714.3},{"x":898.0,"y":727.8},{"x":873.6,"y":704.0},{"x":903.3,"y":715.9},{"x":877.6,"y":693.3},{"x":907.8,"y":703.9},{"x":881.4,"y":682.2},{"x":911.8,"y":692.0},{"x":884.9,"y":670.8},{"x":915.5,"y":680.3},{"x":888.4,"y":659.3},{"x":919.1,"y":668.6},{"x":892.0,"y":647.6},{"x":922.6,"y":657.0},{"x":895.7,"y":635.9},{"x":926.1,"y":645.7},{"x":899.4,"y":624.3},{"x":929.9,"y":634.1},{"x":903.0,"y":612.9},{"x":933.6,"y":622.4},{"x":906.5,"y":601.5},{"x":937.2,"y":610.6},{"x":909.7,"y":590.3},{"x":940.7,"y":598.5},{"x":912.6,"y":579.0},{"x":943.7,"y":586.3},{"x":914.8,"y":568.1},{"x":946.3,"y":573.4},{"x":916.1,"y":557.5},{"x":948.1,"y":560.0},{"x":916.6,"y":546.6},{"x":948.6,"y":546.7},{"x":916.2,"y":535.6},{"x":948.2,"y":533.4},{"x":915.0,"y":525.1},{"x":946.6,"y":519.8},{"x":912.8,"y":514.4},{"x":943.9,"y":506.7},{"x":909.8,"y":504.5},{"x":939.8,"y":493.5},{"x":905.7,"y":495.1},{"x":934.3,"y":480.6},{"x":926.4,"y":467.8},{"x":894.5,"y":479.8},{"x":917.0,"y":457.0},{"x":887.0,"y":473.4},{"x":906.0,"y":447.6},{"x":878.0,"y":467.2},{"x":895.1,"y":440.1},{"x":868.6,"y":461.7},{"x":883.5,"y":433.4},{"x":858.9,"y":457.1},{"x":871.3,"y":427.6},{"x":848.2,"y":452.8},{"x":859.5,"y":422.9},{"x":837.3,"y":448.9},{"x":847.6,"y":418.6},{"x":826.0,"y":445.2},{"x":835.8,"y":414.7},{"x":814.6,"y":441.6},{"x":824.1,"y":411.0},{"x":803.8,"y":438.3},{"x":811.7,"y":407.3},{"x":792.6,"y":435.7},{"x":799.2,"y":404.3},{"x":781.2,"y":433.5},{"x":786.8,"y":402.0},{"x":769.3,"y":431.4},{"x":774.8,"y":399.9},{"x":757.2,"y":429.2},{"x":763.0,"y":397.8},{"x":744.7,"y":426.7},{"x":751.8,"y":395.5},{"x":732.1,"y":423.4},{"x":740.9,"y":392.6},{"x":718.6,"y":418.3},{"x":731.7,"y":389.1},{"x":704.1,"y":408.2},{"x":694.2,"y":394.4},{"x":722.5,"y":379.5},{"x":688.6,"y":380.7},{"x":685.0,"y":370.2},{"x":714.7,"y":358.2},{"x":706.0,"y":343.4},{"x":673.9,"y":355.1},{"x":698.0,"y":334.0},{"x":667.1,"y":348.3},{"x":687.6,"y":323.7},{"x":673.2,"y":315.0},{"x":652.1,"y":341.5},{"x":658.9,"y":310.3},{"x":642.0,"y":339.9},{"x":645.2,"y":308.1},{"x":630.5,"y":339.0},{"x":632.5,"y":307.0},{"x":619.0,"y":338.5},{"x":619.8,"y":306.5},{"x":607.1,"y":338.2},{"x":607.4,"y":306.2},{"x":541.0,"y":356.7},{"x":524.1,"y":329.5},{"x":530.5,"y":363.2},{"x":513.9,"y":335.8},{"x":519.8,"y":369.5},{"x":503.8,"y":341.8},{"x":509.1,"y":375.6},{"x":493.4,"y":347.7},{"x":498.4,"y":381.5},{"x":482.9,"y":353.5},{"x":487.7,"y":387.4},{"x":472.3,"y":359.4},{"x":477.1,"y":393.2},{"x":461.6,"y":365.2},{"x":466.4,"y":399.1},{"x":451.1,"y":371.1},{"x":394.0,"y":435.3},{"x":377.7,"y":407.8},{"x":385.6,"y":440.8},{"x":365.8,"y":415.6},{"x":377.2,"y":447.9},{"x":355.7,"y":424.1},{"x":369.2,"y":455.5},{"x":346.2,"y":433.2},{"x":361.7,"y":463.6},{"x":337.2,"y":443.0},{"x":355.0,"y":472.0},{"x":328.9,"y":453.6},{"x":349.4,"y":480.8},{"x":321.4,"y":465.3},{"x":344.7,"y":490.2},{"x":315.3,"y":477.6},{"x":341.1,"y":499.8},{"x":310.5,"y":490.7},{"x":307.6,"y":505.6},{"x":339.7,"y":516.7},{"x":308.1,"y":521.8},{"x":314.1,"y":538.3},{"x":347.6,"y":531.0},{"x":322.0,"y":550.2},{"x":354.8,"y":540.0},{"x":330.0,"y":560.2},{"x":362.9,"y":550.4},{"x":336.8,"y":568.9},{"x":370.3,"y":562.4},{"x":342.1,"y":577.6},{"x":376.1,"y":573.9},{"x":347.2,"y":587.7},{"x":381.3,"y":585.2},{"x":352.2,"y":598.4}];
+
+  // === SW POWER PLANT HQ (UNLIMITED LEVEL UP) ===
+  const HQ_DEF = {
+    x: 306, y: 678, gateX: 374, gateY: 608,
+    maxLevels: Infinity,
+    upgradeCost: (lv) => ({ gold: Math.round(180 * Math.pow(1.55, lv - 1)), mat: Math.round(35 * Math.pow(1.28, lv - 1)) }),
+    powerCap: (lv) => 24 + (lv - 1) * 30,
+    maxHp: (lv) => 100 + (lv - 1) * 40
+  };
+
+  // === 10 HEXAGON SPECIAL LANDMARKS (Lv.1–10) ===
+  const LANDMARK_DEFS = [
+    { id: 'nw_resort', name: 'Tabing Ilog Resort', icon: '🏖', x: 300, y: 74, desc: 'Major Gold hub: +140G/wave per level (up to Lv.10).', role: 'gold', baseVal: 140, goldCost: 55, matCost: 15 },
+    { id: 'ne_outpost', name: 'Ilayang Polo Outpost', icon: '🗼', x: 856, y: 146, desc: 'Boosts global road tower damage (+14%/level, up to Lv.10).', role: 'dmg', baseVal: 0.14, goldCost: 70, matCost: 22 },
+    { id: 'nw_school', name: 'Island High School', icon: '🎓', x: 467, y: 224, desc: 'Researches optics: boosts global tower Range (+9%/level).', role: 'range', baseVal: 0.09, goldCost: 80, matCost: 22 },
+    { id: 'ne_ridge', name: 'East Radar Ridge', icon: '📡', x: 752, y: 248, desc: 'Synchronizes targeting: boosts global Fire Rate (+12%/level).', role: 'rate', baseVal: 0.12, goldCost: 80, matCost: 22 },
+    { id: 'w_resort', name: 'Balete Beach Resort', icon: '🌴', x: 257, y: 297, desc: 'Tourist boom: +160G/wave per level (up to Lv.10).', role: 'gold', baseVal: 160, goldCost: 60, matCost: 15 },
+    { id: 'w_clinic', name: 'Coastal Clinic', icon: '🏥', x: 259, y: 376, desc: 'Repairs Power Plant HQ HP after every wave (+25/level).', role: 'heal', baseVal: 25, goldCost: 65, matCost: 18 },
+    { id: 'c_market', name: 'Sitio Market Plaza', icon: '🏪', x: 596, y: 412, desc: 'Trade hub: +120G/wave & lowers tower costs (-6%/level).', role: 'market', baseVal: 120, goldCost: 65, matCost: 18 },
+    { id: 's_plaza', name: 'Ibabang Polo Plaza', icon: '🏛', x: 530, y: 516, desc: 'Generates scarce Materials (+30🔩/wave per level).', role: 'mat', baseVal: 30, goldCost: 70, matCost: 20 },
+    { id: 'sw_sandbar', name: 'Bilaran Sandbar Post', icon: '⚓', x: 204, y: 568, desc: 'Boosts enemy kill Gold bounties (+60%/level).', role: 'bounty', baseVal: 0.60, goldCost: 65, matCost: 18 },
+    { id: 'bay_port', name: 'Horseshoe Bay Port', icon: '🚢', x: 730, y: 562, desc: 'Generates +36🔩/wave & cuts Skill cooldowns (-8%/lv).', role: 'port', baseVal: 36, goldCost: 85, matCost: 26 }
+  ];
+
+  // === ENEMY ROSTER A-H + BOSS ===
+  const ENEMY_TYPES = {
+    A: { code: 'A', name: 'Raider',       unlockWave: 1, hp: 100, speed: 32, speedLabel: 'Normal',    slowRes: 0.00, resLabel: 'Normal', weight: 30, reward: 1, dmg: 6,  r: 5.2, color: '#ef4444', shape: 'circle' },
+    B: { code: 'B', name: 'Runner',       unlockWave: 1, hp: 62,  speed: 52, speedLabel: 'Fast',      slowRes: 0.00, resLabel: 'Normal', weight: 24, reward: 1, dmg: 5,  r: 4.5, color: '#facc15', shape: 'triangle' },
+    C: { code: 'C', name: 'Sprinter-Res', unlockWave: 2, hp: 38,  speed: 74, speedLabel: 'Very Fast', slowRes: 0.70, resLabel: 'High',   weight: 16, reward: 1, dmg: 4,  r: 4.1, color: '#22d3ee', shape: 'diamond' },
+    D: { code: 'D', name: 'Brute',        unlockWave: 2, hp: 210, speed: 32, speedLabel: 'Normal',    slowRes: 0.00, resLabel: 'Normal', weight: 14, reward: 2, dmg: 10, r: 6.5, color: '#a855f7', shape: 'circle' },
+    E: { code: 'E', name: 'Juggernaut',   unlockWave: 3, hp: 420, speed: 15, speedLabel: 'Very Slow', slowRes: 0.70, resLabel: 'High',   weight: 7,  reward: 3, dmg: 16, r: 8.6, color: '#fb923c', shape: 'square' },
+    F: { code: 'F', name: 'Vanguard',     unlockWave: 4, hp: 105, speed: 52, speedLabel: 'Fast',      slowRes: 0.70, resLabel: 'High',   weight: 10, reward: 2, dmg: 7,  r: 5.2, color: '#34d399', shape: 'triangle' },
+    G: { code: 'G', name: 'Charger',      unlockWave: 5, hp: 220, speed: 52, speedLabel: 'Fast',      slowRes: 0.00, resLabel: 'Normal', weight: 7,  reward: 2, dmg: 11, r: 6.8, color: '#f472b6', shape: 'diamond' },
+    H: { code: 'H', name: 'Dreadnought',  unlockWave: 6, hp: 440, speed: 32, speedLabel: 'Normal',    slowRes: 0.00, resLabel: 'Normal', weight: 5,  reward: 3, dmg: 18, r: 9.2, color: '#f87171', shape: 'hex' },
+    BOSS: { code: 'BOSS', name: 'Island Boss', unlockWave: 5, hp: 1650, speed: 18, speedLabel: 'Slow', slowRes: 0.50, resLabel: 'Medium', weight: 0, reward: 20, dmg: 35, r: 12.5, color: '#fb7185', shape: 'hex' }
+  };
+  function getScaledEnemyStats(code, wave) {
+    const base = ENEMY_TYPES[code];
+    const hpTier = Math.floor((wave - 1) / 5);
+    const hp = Math.round(base.hp * Math.pow(2.15, hpTier));
+    const vfTier = (base.speedLabel === 'Very Fast') ? Math.floor((wave - 1) / 20) : 0;
+    const speed = Math.round(base.speed * Math.pow(1.18, vfTier));
+    return { ...base, hp, speed, hpTier, vfTier };
+  }
+
+  // === 6 TOWER TYPES ===
+  const TOWER_TYPES = [
+    { id: 'scout',  name: 'Scout',  key: '1', color: '#4ade80', cost: 20,  power: 1, range: 62, dmg: 14, rate: 2.0,  splash: 0,  chain: 0, slow: 0,    stun: false, buff: false, perk: 'Fast single-target turret', desc: 'Fast single-target gun turret. Efficient on long roads.' },
+    { id: 'mortar', name: 'Mortar', key: '2', color: '#fb923c', cost: 55,  power: 2, range: 78, dmg: 48, rate: 0.65, splash: 36, chain: 0, slow: 0,    stun: false, buff: false, perk: 'Splash AoE radius: 36', desc: 'Heavy AoE artillery. Crushes swarms at crossroad forks.' },
+    { id: 'tesla',  name: 'Tesla',  key: '3', color: '#38e8ff', cost: 80,  power: 3, range: 66, dmg: 35, rate: 1.15, splash: 0,  chain: 3, slow: 0,    stun: false, buff: false, perk: 'Chain lightning: 3 hits', desc: 'High-voltage coil arcing lightning across 3 enemies.' },
+    { id: 'cryo',   name: 'Slow',   key: '4', color: '#a78bfa', cost: 40,  power: 1, range: 58, dmg: 5,  rate: 1.4,  splash: 32, chain: 0, slow: 0.45, stun: false, buff: false, perk: 'Slows movement by 45%', desc: 'Cryo EMP field slowing nearby enemies for 2 seconds.' },
+    { id: 'radar',  name: 'Radar',  key: '5', color: '#f5c84c', cost: 70,  power: 2, range: 76, dmg: 0,  rate: 0,    splash: 0,  chain: 0, slow: 0,    stun: false, buff: true,  perk: 'Aura: +25% DMG · +15% RNG', desc: 'Support relay boosting nearby road towers.' },
+    { id: 'stun',   name: 'Stun',   key: '6', color: '#f43f5e', cost: 100, power: 2, range: 68, dmg: 6,  rate: 0.55, splash: 0,  chain: 0, slow: 0,    stun: true,  buff: false, perk: 'Stun: 3/5/10 · 1s/4s/7s', desc: 'Low damage pulse freezing 3/5/10 enemies for 1s/4s/7s.' }
+  ];
+  const TOWER_MAP = Object.fromEntries(TOWER_TYPES.map(t => [t.id, t]));
+
+  // Preload tower PNG icon Images for Canvas rendering
+  const towerImgs = {};
+  for (const [id, src] of Object.entries(TOWER_ICON_SRC)) {
+    const img = new Image();
+    img.src = src;
+    towerImgs[id] = img;
+  }
+
+  // === AUDIO ===
+  let audioCtx = null, muted = false;
+  function unlockAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  function sfx(type) {
+    if (muted || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    if (type === 'shot') { o.type='triangle'; o.frequency.setValueAtTime(520,t); o.frequency.exponentialRampToValueAtTime(160,t+0.05); g.gain.setValueAtTime(0.03,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.05); o.start(t); o.stop(t+0.055); }
+    else if (type === 'boom') { o.type='sawtooth'; o.frequency.setValueAtTime(110,t); o.frequency.exponentialRampToValueAtTime(34,t+0.16); g.gain.setValueAtTime(0.075,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.17); o.start(t); o.stop(t+0.18); }
+    else if (type === 'zap') { o.type='sine'; o.frequency.setValueAtTime(980,t); o.frequency.exponentialRampToValueAtTime(320,t+0.09); g.gain.setValueAtTime(0.035,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.095); o.start(t); o.stop(t+0.1); }
+    else if (type === 'build') { o.type='sine'; o.frequency.setValueAtTime(360,t); o.frequency.exponentialRampToValueAtTime(620,t+0.1); g.gain.setValueAtTime(0.06,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.12); o.start(t); o.stop(t+0.13); }
+    else if (type === 'hit') { o.type='square'; o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(60,t+0.12); g.gain.setValueAtTime(0.07,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.13); o.start(t); o.stop(t+0.14); }
+  }
+
+  // === STORAGE (High Score + Auto-Save) ===
+  const SAVE_KEY = 'defend_polo_rdn_save_v1';
+  const BEST_KEY = 'defend_polo_rdn_best_v1';
+  const LIFETIME_KEY = 'dp_lifetime_v1';
+  const AUTH_KEY = 'dp_supabase_session_v1';
+  let hasSavedRun = false;
+  let lifetimeStorageError = false;
+  let lifetimeStorageWarningShown = false;
+  let lifetime = loadLifetime();
+  let authSession = null;
+  let currentProfile = null;
+  let signupMode = true;
+  let leaderboardRequest = 0;
+  function loadLifetime() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LIFETIME_KEY) || '{}');
+      return {
+        enemiesDefeated: Math.max(0, Number(saved.enemiesDefeated) || 0),
+        bossesSlain: Math.max(0, Number(saved.bossesSlain) || 0),
+        highestHQLevel: Math.max(1, Number(saved.highestHQLevel) || 1)
+      };
+    } catch {
+      lifetimeStorageError = true;
+      return { enemiesDefeated: 0, bossesSlain: 0, highestHQLevel: 1 };
+    }
+  }
+  function saveLifetime() {
+    try { localStorage.setItem(LIFETIME_KEY, JSON.stringify(lifetime)); } catch {
+      if (!lifetimeStorageWarningShown) {
+        lifetimeStorageWarningShown = true;
+        showToast('Lifetime stats could not be saved in this browser.');
+      }
+    }
+  }
+  function recordEnemyDefeated(kind) {
+    lifetime.enemiesDefeated++;
+    if (kind === 'BOSS') lifetime.bossesSlain++;
+    saveLifetime();
+  }
+  function recordHQLevel(level) {
+    if (level <= lifetime.highestHQLevel) return;
+    lifetime.highestHQLevel = level;
+    saveLifetime();
+  }
+  function loadBest() {
+    try {
+      const raw = localStorage.getItem(BEST_KEY);
+      return raw ? JSON.parse(raw) : { bestWave: 1, bestTowers: 0 };
+    } catch { return { bestWave: 1, bestTowers: 0 }; }
+  }
+  function saveBest(wave, towers) {
+    const cur = loadBest();
+    const next = { bestWave: Math.max(cur.bestWave, wave), bestTowers: Math.max(cur.bestTowers, towers) };
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(next)); } catch {}
+    return next;
+  }
+  function autoSave() {
+    try {
+      const payload = {
+        gold: state.gold, mat: state.mat, hqLevel: state.hqLevel, hp: state.hp, wave: state.wave,
+        towers: state.nodes.filter(n => n.tower).map(n => ({ id: n.id, type: n.tower.type, level: n.tower.level })),
+        landmarks: state.landmarks.map(l => ({ id: l.id, level: l.level }))
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      hasSavedRun = true;
+    } catch {}
+  }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} hasSavedRun = false; }
+  function tryLoadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || typeof d.wave !== 'number' || d.wave <= 1) return false;
+      hasSavedRun = true;
+      state.gold = d.gold ?? state.gold;
+      state.mat = d.mat ?? state.mat;
+      state.hqLevel = d.hqLevel ?? 1;
+      recordHQLevel(state.hqLevel);
+      state.hp = d.hp ?? HQ_DEF.maxHp(state.hqLevel);
+      state.wave = d.wave;
+      for (const t of (d.towers || [])) {
+        if (state.nodes[t.id] && TOWER_MAP[t.type]) state.nodes[t.id].tower = { type: t.type, level: t.level || 1, cd: 0, angle: 0 };
+      }
+      for (const l of (d.landmarks || [])) {
+        const target = state.landmarks.find(x => x.id === l.id);
+        if (target) target.level = l.level || 0;
+      }
+      return true;
+    } catch { return false; }
+  }
+
+  // === STATE ===
+  let state, best = loadBest();
+  let tutorialStep = 0, tutorialWaveStarted = false;
+  function initState() {
+    state = {
+      gold: 240, mat: 90, hqLevel: 1, hp: HQ_DEF.maxHp(1),
+      wave: 1, waveActive: false, autoNext: false, autoTimer: 0,
+      spawnQueue: [], spawnTimer: 0,
+      speed: 1, paused: false, gameOver: false,
+      selectedBrush: 'scout', selected: null,
+      airstrikeMode: false, cdAirstrike: 0, cdOvercharge: 0, overchargeTimer: 0,
+      nodes: PRECOMPUTED_NODES.map((p, i) => ({ id: i, x: p.x, y: p.y, tower: null })),
+      landmarks: LANDMARK_DEFS.map(d => ({ ...d, level: 0 })),
+      enemies: [], projectiles: [], particles: [], floatTexts: [], lightning: [],
+      shake: 0, nextEnemyId: 1
+    };
+  }
+  initState();
+
+  function polyLen(pts) {
+    let L = 0;
+    for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]);
+    return L;
+  }
+
+  function getMods() {
+    let dmg = 1, range = 1, rate = 1, discount = 0, bounty = 1, cdMult = 1;
+    let waveGold = 0, waveMat = 0, waveHeal = 0;
+    for (const lm of state.landmarks) {
+      if (lm.level <= 0) continue;
+      if (lm.role === 'dmg') dmg += lm.baseVal * lm.level;
+      if (lm.role === 'range') range += lm.baseVal * lm.level;
+      if (lm.role === 'rate') rate += lm.baseVal * lm.level;
+      if (lm.role === 'discount') discount += lm.baseVal * lm.level;
+      if (lm.role === 'market') { waveGold += lm.baseVal * lm.level; discount += 0.06 * lm.level; }
+      if (lm.role === 'bounty') bounty += lm.baseVal * lm.level;
+      if (lm.role === 'gold') waveGold += lm.baseVal * lm.level;
+      if (lm.role === 'mat') waveMat += lm.baseVal * lm.level;
+      if (lm.role === 'heal') waveHeal += lm.baseVal * lm.level;
+      if (lm.role === 'port') { waveMat += lm.baseVal * lm.level; cdMult -= 0.08 * lm.level; }
+    }
+    discount = Math.min(0.50, discount);
+    cdMult = Math.max(0.35, cdMult);
+    const powerCap = HQ_DEF.powerCap(state.hqLevel);
+    const powerUsed = state.nodes.reduce((s, n) => s + (n.tower ? TOWER_MAP[n.tower.type].power * n.tower.level : 0), 0);
+    return { dmg, range, rate, discount, bounty, cdMult, waveGold, waveMat, waveHeal, powerCap, powerUsed, brownout: powerUsed > powerCap, activeTowers: state.nodes.filter(n => n.tower).length };
+  }
+  function towerBuildCost(typeId) {
+    return Math.max(10, Math.round(TOWER_MAP[typeId].cost * (1 - getMods().discount)));
+  }
+  function towerUpgradeCost(tower) {
+    return Math.round(TOWER_MAP[tower.type].cost * (1.85 * tower.level + 0.75));
+  }
+  function getTowerStats(node, mods) {
+    const def = TOWER_MAP[node.tower.type], lv = node.tower.level;
+    let dmg = def.dmg * (1 + 0.55 * (lv - 1)) * mods.dmg;
+    let range = def.range * (1 + 0.1 * (lv - 1)) * mods.range;
+    let rate = def.rate * (1 + 0.35 * (lv - 1)) * mods.rate;
+    if (!def.buff) {
+      for (const other of state.nodes) {
+        if (other.tower && other.tower.type === 'radar') {
+          const rRange = TOWER_MAP.radar.range * (1 + 0.1 * (other.tower.level - 1));
+          if (Math.hypot(other.x - node.x, other.y - node.y) <= rRange) { dmg *= 1.25; range *= 1.15; break; }
+        }
+      }
+    }
+    if (mods.brownout) rate *= 0.5;
+    if (state.overchargeTimer > 0) rate *= 1.6;
+    const stunDur = def.stun ? (lv === 1 ? 1.0 : (lv === 2 ? 4.0 : 7.0)) : 0;
+    const stunTargets = def.stun ? (lv === 1 ? 3 : (lv === 2 ? 5 : 10)) : 0;
+    return { dmg, range, rate, splash: def.splash, chain: def.chain, slow: def.slow, stunDur, stunTargets, buff: def.buff };
+  }
+
+  // === CAMERA ===
+  const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimap'), miniCtx = miniCanvas.getContext('2d');
+  const cam = { x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1, targetZoom: 1, minZoom: 0.75, maxZoom: 2.4 };
+  let vw = 1, vh = 1, dpr = 1;
+  const mapImg = new Image(); let mapReady = false;
+  mapImg.onload = () => { mapReady = true; fitMap(); };
+  mapImg.src = MAP_SRC;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    vw = canvas.clientWidth; vh = canvas.clientHeight;
+    canvas.width = Math.max(1, Math.floor(vw * dpr));
+    canvas.height = Math.max(1, Math.floor(vh * dpr));
+    miniCanvas.width = Math.floor((miniCanvas.clientWidth || 164) * dpr);
+    miniCanvas.height = Math.floor((miniCanvas.clientHeight || 124) * dpr);
+    clampCam();
+  }
+  function fitMap() {
+    const safeTop = 58, safeBottom = 104;
+    const availH = Math.max(120, vh - safeTop - safeBottom);
+    const z = Math.min(vw / WORLD_W, availH / WORLD_H);
+    cam.zoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, z));
+    cam.targetZoom = cam.zoom;
+    cam.x = WORLD_W / 2;
+    cam.y = WORLD_H / 2 - ((safeTop - safeBottom) / 2) / cam.zoom;
+    clampCam(); updateZoomLabel();
+  }
+  function clampCam() {
+    const px = (vw / cam.zoom) * 0.35, py = (vh / cam.zoom) * 0.35;
+    cam.x = Math.max(-px + 120, Math.min(WORLD_W + px - 120, cam.x));
+    cam.y = Math.max(-py + 120 - 68 / cam.zoom, Math.min(WORLD_H + py - 120 + 128 / cam.zoom, cam.y));
+  }
+  function screenToWorld(sx, sy) { return { x: (sx - vw / 2) / cam.zoom + cam.x, y: (sy - vh / 2) / cam.zoom + cam.y }; }
+  function zoomAt(sx, sy, f) {
+    const b = screenToWorld(sx, sy);
+    cam.targetZoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.targetZoom * f));
+    cam.x = b.x - (sx - vw / 2) / cam.targetZoom;
+    cam.y = b.y - (sy - vh / 2) / cam.targetZoom;
+    clampCam(); updateZoomLabel();
+  }
+  function updateZoomLabel() { document.getElementById('zoom-readout').textContent = Math.round(cam.targetZoom * 100) + '%'; }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  function shareScore() {
+    const mods = getMods();
+    const waveCleared = Math.max(0, state.gameOver ? state.wave - 1 : state.wave - 1);
+    const text = `🏝 DEFEND POLO (TD by RDN)\n🏆 Best Wave: W${Math.max(best.bestWave, state.wave)} | Run: W${state.wave}\n🏗 Towers Built: ${mods.activeTowers}/300 | ⚡ HQ Lv.${state.hqLevel}\nThink you can defend the island longer?`;
+    if (navigator.share) {
+      navigator.share({ title: 'DEFEND POLO — TD BY RDN', text }).catch(() => copyFallback(text));
+    } else {
+      copyFallback(text);
+    }
+  }
+  function copyFallback(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('Score card copied — paste in Messenger/FB!')).catch(() => execCopy(text));
+    } else execCopy(text);
+  }
+  function execCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast('Score card copied — paste in Messenger/FB!'); } catch { showToast('Could not copy score'); }
+    document.body.removeChild(ta);
+  }
+
+  // === WAVE SPAWNER ===
+  function startWave() {
+    if (state.waveActive || state.gameOver) return;
+    unlockAudio();
+    const w = state.wave;
+    const activePaths = PATHS.filter(p => p.unlockWave <= w);
+    const pool = Object.values(ENEMY_TYPES).filter(t => t.unlockWave <= w && t.weight > 0);
+    const totalWeight = pool.reduce((s, t) => s + t.weight, 0);
+    const pickCode = () => {
+      let r = Math.random() * totalWeight;
+      for (const t of pool) { r -= t.weight; if (r <= 0) return t.code; }
+      return 'A';
+    };
+    const totalCount = 24 + w * 10;
+    state.spawnQueue = [];
+    for (let i = 0; i < totalCount; i++) {
+      const path = activePaths[i % activePaths.length];
+      const kind = pickCode();
+      const delayBase = ENEMY_TYPES[kind].weight <= 7 ? 0.56 : 0.36;
+      state.spawnQueue.push({ pathId: path.id, kind, delay: Math.max(0.10, delayBase - w * 0.012) });
+    }
+    if (w % 5 === 0) state.spawnQueue.push({ pathId: activePaths[0].id, kind: 'BOSS', delay: 0.9 });
+    state.waveActive = true; state.spawnTimer = 0.2; state.autoTimer = 0;
+    showToast(`Wave ${w} incoming (${activePaths.length} front${activePaths.length>1?'s':''})!`);
+    updateHUD();
+    if (tutorialStep === 3 && !tutorialWaveStarted) {
+      tutorialWaveStarted = true;
+      renderTutorial();
+    }
+  }
+  function spawnEnemy(spec) {
+    const path = PATHS.find(p => p.id === spec.pathId);
+    const st = getScaledEnemyStats(spec.kind, state.wave);
+    state.enemies.push({
+      id: state.nextEnemyId++, kind: st.code, shape: st.shape, slowRes: st.slowRes,
+      pts: path.pts, segIdx: 0, segT: 0, x: path.pts[0][0], y: path.pts[0][1],
+      hp: st.hp, maxHp: st.hp, speed: st.speed, reward: st.reward, dmg: st.dmg, r: st.r, color: st.color,
+      slowTimer: 0, stunTimer: 0, distLeft: polyLen(path.pts)
+    });
+  }
+  function triggerAirstrike(wx, wy) {
+    const mods = getMods();
+    state.cdAirstrike = Math.round(28 * mods.cdMult);
+    state.airstrikeMode = false; canvas.classList.remove('airstrike-mode');
+    state.shake = 10; sfx('boom');
+    for (const [ox, oy] of [[0,0],[-28,-16],[26,18]]) {
+      const bx = wx + ox, by = wy + oy;
+      spawnExplosion(bx, by, '#fb923c', 22);
+      for (const e of state.enemies) if (Math.hypot(e.x - bx, e.y - by) <= 58) damageEnemy(e, 95 + state.wave * 24, mods);
+    }
+    state.floatTexts.push({ x: wx, y: wy - 18, text: 'AIRSTRIKE!', color: '#fbbf24', life: 1.1 });
+    updateHUD();
+  }
+  function triggerOvercharge() {
+    if (state.cdOvercharge > 0 || state.gameOver) return;
+    unlockAudio();
+    state.overchargeTimer = 8; state.cdOvercharge = Math.round(35 * getMods().cdMult);
+    sfx('zap'); showToast('Power Plant Surge: +60% fire rate for 8s!'); updateHUD();
+  }
+  function damageEnemy(e, amount, mods) {
+    if (e.hp <= 0) return;
+    e.hp -= amount;
+    if (e.hp <= 0) {
+      recordEnemyDefeated(e.kind);
+      const g = e.kind === 'BOSS' ? 20 : Math.max(1, Math.round(e.reward * mods.bounty));
+      state.gold += g;
+      if (e.kind === 'BOSS') state.mat += 10;
+      else if ((e.kind === 'E' || e.kind === 'H') && Math.random() < 0.25) state.mat += 1;
+      spawnExplosion(e.x, e.y, e.color, e.kind === 'BOSS' ? 16 : 6);
+      if (e.kind === 'BOSS' || Math.random() < 0.12) state.floatTexts.push({ x: e.x, y: e.y - 6, text: `+${g}G`, color: '#f5c84c', life: 0.7 });
+    }
+  }
+  function spawnExplosion(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 18 + Math.random() * 58;
+      state.particles.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, life: 0.28 + Math.random()*0.25, maxLife: 0.5, r: 1.8 + Math.random()*2.5, color });
+    }
+  }
+
+  // === SIMULATION ===
+  function step(dt) {
+    if (state.paused || state.gameOver) return;
+    const mods = getMods();
+    state.cdAirstrike = Math.max(0, state.cdAirstrike - dt);
+    state.cdOvercharge = Math.max(0, state.cdOvercharge - dt);
+    state.overchargeTimer = Math.max(0, state.overchargeTimer - dt);
+    state.shake = Math.max(0, state.shake - dt * 28);
+
+    if (!state.waveActive && state.autoNext) {
+      state.autoTimer += dt;
+      if (state.autoTimer >= 2.2) startWave();
+    }
+
+    if (state.waveActive && state.spawnQueue.length > 0) {
+      state.spawnTimer -= dt;
+      if (state.spawnTimer <= 0) {
+        const next = state.spawnQueue.shift();
+        spawnEnemy(next); state.spawnTimer = next.delay;
+      }
+    }
+
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (e.hp <= 0) { state.enemies.splice(i, 1); continue; }
+      e.slowTimer = Math.max(0, e.slowTimer - dt);
+      e.stunTimer = Math.max(0, e.stunTimer - dt);
+      const slowFactor = 0.45 * (1 - (e.slowRes || 0));
+      const spd = e.stunTimer > 0 ? 0 : e.speed * (e.slowTimer > 0 ? (1 - slowFactor) : 1);
+      let move = spd * dt; e.distLeft -= move;
+      while (move > 0 && e.segIdx < e.pts.length - 1) {
+        const a = e.pts[e.segIdx], b = e.pts[e.segIdx + 1];
+        const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const rem = (1 - e.segT) * segLen;
+        if (move >= rem) { move -= rem; e.segIdx++; e.segT = 0; e.x = b[0]; e.y = b[1]; }
+        else { e.segT += segLen > 0 ? move / segLen : 1; e.x = a[0] + (b[0] - a[0]) * e.segT; e.y = a[1] + (b[1] - a[1]) * e.segT; move = 0; }
+      }
+      if (e.segIdx >= e.pts.length - 1) {
+        state.hp = Math.max(0, state.hp - e.dmg);
+        state.shake = Math.max(state.shake, 6); sfx('hit');
+        state.floatTexts.push({ x: HQ_DEF.x, y: HQ_DEF.y - 26, text: `-${e.dmg} HP`, color: '#f87171', life: 0.9 });
+        state.enemies.splice(i, 1);
+        if (state.hp <= 0) {
+          state.gameOver = true; clearSave();
+          best = saveBest(state.wave, mods.activeTowers);
+          renderPlaySummary();
+          syncRunToSupabase().catch(reportLeaderboardError);
+          document.getElementById('modal-text').textContent = `Power Plant breached on Wave ${state.wave} with ${mods.activeTowers}/300 towers built. Best record: Wave ${best.bestWave}.`;
+          document.getElementById('modal').classList.add('open');
+        }
+      }
+    }
+
+    for (const n of state.nodes) {
+      if (!n.tower) continue;
+      const def = TOWER_MAP[n.tower.type];
+      if (def.buff) continue;
+      n.tower.cd = Math.max(0, n.tower.cd - dt);
+      if (n.tower.cd > 0) continue;
+      const st = getTowerStats(n, mods);
+      let target = null, bestDist = Infinity;
+      for (const e of state.enemies) {
+        if (e.hp > 0 && Math.hypot(e.x - n.x, e.y - n.y) <= st.range && e.distLeft < bestDist) { bestDist = e.distLeft; target = e; }
+      }
+      if (!target) continue;
+      n.tower.cd = 1 / Math.max(0.15, st.rate);
+      if (def.stun) {
+        sfx('zap');
+        const list = state.enemies.filter(e => e.hp > 0 && Math.hypot(e.x - n.x, e.y - n.y) <= st.range).sort((a,b)=>a.distLeft-b.distLeft).slice(0, st.stunTargets);
+        for (const t of list) {
+          state.lightning.push({ x1: n.x, y1: n.y, x2: t.x, y2: t.y, color: '#fde047', life: 0.18 });
+          damageEnemy(t, st.dmg, mods);
+          if (t.hp > 0) { t.stunTimer = Math.max(t.stunTimer, st.stunDur); spawnExplosion(t.x, t.y, '#fde047', 4); }
+        }
+      } else if (def.chain > 0) {
+        sfx('zap');
+        const hitIds = new Set(); let cx = n.x, cy = n.y, cur = target;
+        for (let c = 0; c < def.chain && cur; c++) {
+          hitIds.add(cur.id);
+          state.lightning.push({ x1: cx, y1: cy, x2: cur.x, y2: cur.y, color: '#38e8ff', life: 0.14 });
+          damageEnemy(cur, st.dmg * (c === 0 ? 1 : 0.72), mods);
+          cx = cur.x; cy = cur.y;
+          let nextT = null, nd = 64;
+          for (const e of state.enemies) if (e.hp > 0 && !hitIds.has(e.id)) { const d = Math.hypot(e.x - cx, e.y - cy); if (d < nd) { nd = d; nextT = e; } }
+          cur = nextT;
+        }
+      } else {
+        sfx(def.splash > 0 ? 'boom' : 'shot');
+        state.projectiles.push({ x: n.x, y: n.y, tx: target.x, ty: target.y, targetId: target.id, speed: def.splash > 0 ? 220 : 390, dmg: st.dmg, splash: st.splash, slow: st.slow, color: def.color });
+      }
+    }
+
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const p = state.projectiles[i];
+      const live = state.enemies.find(e => e.id === p.targetId);
+      if (live) { p.tx = live.x; p.ty = live.y; }
+      const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
+      if (d <= p.speed * dt + 4) {
+        if (p.splash > 0) {
+          for (const e of state.enemies) if (Math.hypot(e.x - p.tx, e.y - p.ty) <= p.splash) {
+            damageEnemy(e, p.dmg, mods); if (p.slow > 0) e.slowTimer = Math.max(e.slowTimer, 2.0);
+          }
+          spawnExplosion(p.tx, p.ty, p.color, 6);
+        } else if (live) damageEnemy(live, p.dmg, mods);
+        state.projectiles.splice(i, 1);
+      } else { p.x += (dx / d) * p.speed * dt; p.y += (dy / d) * p.speed * dt; }
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) { const p = state.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) state.particles.splice(i, 1); }
+    for (let i = state.lightning.length - 1; i >= 0; i--) { state.lightning[i].life -= dt; if (state.lightning[i].life <= 0) state.lightning.splice(i, 1); }
+    for (let i = state.floatTexts.length - 1; i >= 0; i--) { const f = state.floatTexts[i]; f.y -= 20 * dt; f.life -= dt; if (f.life <= 0) state.floatTexts.splice(i, 1); }
+
+    if (state.waveActive && state.spawnQueue.length === 0 && state.enemies.length === 0) {
+      state.waveActive = false;
+      const clearGold = 18 + state.wave * 6 + mods.waveGold;
+      const clearMat = Math.floor(4 + state.wave * 1.5) + mods.waveMat;
+      state.gold += clearGold; state.mat += clearMat;
+      if (mods.waveHeal > 0) state.hp = Math.min(HQ_DEF.maxHp(state.hqLevel), state.hp + mods.waveHeal);
+      showToast(`Wave ${state.wave} Cleared! +${clearGold}G  +${clearMat}🔩`);
+      state.wave++;
+      best = saveBest(state.wave, mods.activeTowers);
+      autoSave();
+      renderPlaySummary();
+      syncRunToSupabase().catch(reportLeaderboardError);
+      sfx('build');
+    }
+  }
+
+  // === DRAW ===
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#071923'; ctx.fillRect(0, 0, vw, vh);
+    const sx = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
+    const sy = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
+    ctx.save(); ctx.translate(vw / 2 + sx, vh / 2 + sy); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-cam.x, -cam.y);
+
+    if (mapReady) ctx.drawImage(mapImg, 0, 0, WORLD_W, WORLD_H);
+
+    // Layered HTML5 Canvas Roads
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const layer of [
+      { width: 24, color: 'rgba(28,40,18,0.38)' },
+      { width: 19, color: '#6b4f30' },
+      { width: 15, color: '#e2c288' },
+      { width: 7,  color: 'rgba(250,236,200,0.45)' }
+    ]) {
+      ctx.strokeStyle = layer.color; ctx.lineWidth = layer.width;
+      for (const p of PATHS) { ctx.beginPath(); p.pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])); ctx.stroke(); }
+    }
+    for (const [jx, jy] of [[680,178],[566,322],[424,404]]) {
+      ctx.fillStyle = '#6b4f30'; ctx.beginPath(); ctx.arc(jx, jy, 12.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e2c288'; ctx.beginPath(); ctx.arc(jx, jy, 10, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    const detailed = cam.zoom >= 1.25;
+    const mods = getMods();
+    const time = performance.now() * 0.001;
+
+    // Active Route Dashes & Spawn Gate Badges
+    for (const p of PATHS) {
+      const unlocked = p.unlockWave <= state.wave;
+      if (unlocked) {
+        ctx.save(); ctx.strokeStyle = p.color; ctx.globalAlpha = state.waveActive ? 0.24 : 0.36;
+        ctx.lineWidth = Math.max(1.2, 2.2 / cam.zoom); ctx.setLineDash([6, 8]); ctx.lineDashOffset = -time * 24;
+        ctx.beginPath(); p.pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])); ctx.stroke(); ctx.restore();
+      }
+      const g = p.pts[0];
+      ctx.save(); ctx.fillStyle = unlocked ? 'rgba(15,23,42,0.88)' : 'rgba(15,23,42,0.52)';
+      ctx.strokeStyle = p.color; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(g[0], g[1], detailed ? 9 : 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(unlocked ? '!' : `W${p.unlockWave}`, g[0], g[1] + 0.5); ctx.restore();
+    }
+
+    // Power Plant HQ highlight
+    const hqSel = state.selected && state.selected.kind === 'hq';
+    ctx.save();
+    ctx.strokeStyle = hqSel ? '#38e8ff' : 'rgba(56,232,255,0.48)';
+    ctx.lineWidth = hqSel ? 3.5 : 2;
+    ctx.beginPath(); ctx.arc(HQ_DEF.x, HQ_DEF.y, 54 + Math.sin(time * 2.5) * 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(8,22,32,0.88)'; ctx.beginPath(); ctx.roundRect(HQ_DEF.x - 46, HQ_DEF.y + 44, 92, 18, 6); ctx.fill();
+    ctx.strokeStyle = 'rgba(56,232,255,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#38e8ff'; ctx.font = 'bold 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`⚡ HQ Lv.${state.hqLevel}`, HQ_DEF.x, HQ_DEF.y + 53); ctx.restore();
+
+    // 10 Hexagon Landmarks
+    for (const lm of state.landmarks) {
+      const sel = state.selected && state.selected.kind === 'landmark' && state.selected.id === lm.id;
+      ctx.save(); const r = lm.level > 0 ? 18 : 15;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = Math.PI / 6 + k * (Math.PI / 3);
+        const hx = lm.x + Math.cos(a) * r, hy = lm.y + Math.sin(a) * r;
+        k === 0 ? ctx.moveTo(hx, hy) : ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.fillStyle = lm.level > 0 ? 'rgba(12,36,52,0.88)' : 'rgba(245,200,76,0.14)'; ctx.fill();
+      ctx.strokeStyle = sel ? '#38e8ff' : (lm.level > 0 ? '#f5c84c' : 'rgba(245,200,76,0.68)');
+      ctx.lineWidth = sel ? 3 : 1.8; ctx.stroke();
+      ctx.font = '13px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lm.icon, lm.x, lm.y);
+      if (lm.level > 0) {
+        ctx.fillStyle = '#f5c84c'; ctx.beginPath(); ctx.roundRect(lm.x - 14, lm.y + 13, 28, 12, 4); ctx.fill();
+        ctx.fillStyle = '#111'; ctx.font = 'bold 8px Inter, sans-serif'; ctx.fillText(`L${lm.level}`, lm.x, lm.y + 19.5);
+      }
+      ctx.restore();
+    }
+
+    // Selected Range Ring
+    if (state.selected && state.selected.kind === 'node') {
+      const n = state.nodes[state.selected.id];
+      if (n && n.tower) {
+        const st = getTowerStats(n, mods);
+        ctx.save();
+        ctx.fillStyle = n.tower.type === 'radar' ? 'rgba(245,200,76,0.12)' : 'rgba(56,232,255,0.12)';
+        ctx.strokeStyle = n.tower.type === 'radar' ? 'rgba(245,200,76,0.7)' : 'rgba(56,232,255,0.7)';
+        ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(n.x, n.y, st.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+    }
+
+    // 300 Nodes with REAL PAINTED TOWER ICONS!
+    for (const n of state.nodes) {
+      const isSel = state.selected && state.selected.kind === 'node' && state.selected.id === n.id;
+      if (!n.tower) {
+        const isPrio = n.id < 48;
+        if (tutorialStep === 2) {
+          const pulse = 1 + Math.sin(time * 5 + n.id * 0.12) * 0.16;
+          ctx.fillStyle = 'rgba(56,232,255,0.24)';
+          ctx.beginPath(); ctx.arc(n.x, n.y, 9 * pulse, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#38e8ff'; ctx.strokeStyle = '#e8fdff'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(n.x, n.y, 5.2 * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          const r = isSel ? 6 : (detailed ? (isPrio ? 4.6 : 4.2) : (isPrio ? 3.0 : 2.5));
+          ctx.fillStyle = isSel ? '#38e8ff' : (isPrio ? 'rgba(255,240,175,0.94)' : (detailed ? 'rgba(255,248,220,0.88)' : 'rgba(255,248,220,0.58)'));
+          ctx.strokeStyle = isSel ? '#082032' : (isPrio ? 'rgba(217,119,6,0.95)' : 'rgba(24,32,18,0.72)');
+          ctx.lineWidth = detailed ? 1.1 : 0.6;
+          ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      } else {
+        const img = towerImgs[n.tower.type];
+        const sz = detailed ? 22 : 16;
+        if (isSel) {
+          ctx.save(); ctx.strokeStyle = '#38e8ff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(n.x, n.y, sz * 0.62, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, n.x - sz / 2, n.y - sz / 2 - 1, sz, sz);
+        } else {
+          ctx.fillStyle = TOWER_MAP[n.tower.type].color;
+          ctx.beginPath(); ctx.arc(n.x, n.y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+        if (n.tower.level > 1 && detailed) {
+          ctx.fillStyle = '#f5c84c';
+          ctx.beginPath(); ctx.arc(n.x + sz * 0.34, n.y + sz * 0.28, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#111'; ctx.font = 'bold 6.5px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(n.tower.level), n.x + sz * 0.34, n.y + sz * 0.30);
+        }
+      }
+    }
+
+    // Enemies
+    for (const e of state.enemies) {
+      ctx.fillStyle = e.slowTimer > 0 ? '#93c5fd' : e.color;
+      ctx.strokeStyle = '#071018'; ctx.lineWidth = 1.3;
+      if (e.shape === 'square') { ctx.fillRect(e.x - e.r, e.y - e.r * 0.85, e.r * 2, e.r * 1.7); ctx.strokeRect(e.x - e.r, e.y - e.r * 0.85, e.r * 2, e.r * 1.7); }
+      else if (e.shape === 'triangle') { ctx.beginPath(); ctx.moveTo(e.x, e.y - e.r); ctx.lineTo(e.x + e.r, e.y + e.r); ctx.lineTo(e.x - e.r, e.y + e.r); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      else if (e.shape === 'diamond') { ctx.beginPath(); ctx.moveTo(e.x, e.y - e.r * 1.1); ctx.lineTo(e.x + e.r, e.y); ctx.lineTo(e.x, e.y + e.r * 1.1); ctx.lineTo(e.x - e.r, e.y); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      else if (e.shape === 'hex') {
+        ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; const hx = e.x + Math.cos(a) * e.r, hy = e.y + Math.sin(a) * e.r; k === 0 ? ctx.moveTo(hx, hy) : ctx.lineTo(hx, hy); } ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else { ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      if (e.stunTimer > 0) { ctx.save(); ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 3.2, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+      if (e.hp < e.maxHp || e.kind === 'BOSS' || e.kind === 'E' || e.kind === 'H') {
+        const bw = e.r * 2.4; ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(e.x - bw / 2, e.y - e.r - 5, bw, 3);
+        ctx.fillStyle = '#4ade80'; ctx.fillRect(e.x - bw / 2, e.y - e.r - 5, bw * Math.max(0, e.hp / e.maxHp), 3);
+      }
+    }
+
+    for (const p of state.projectiles) { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.splash > 0 ? 3.5 : 2.3, 0, Math.PI * 2); ctx.fill(); }
+    for (const l of state.lightning) { ctx.save(); ctx.strokeStyle = l.color || '#38e8ff'; ctx.globalAlpha = l.life / 0.18; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke(); ctx.restore(); }
+    for (const p of state.particles) { ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    for (const f of state.floatTexts) { ctx.save(); ctx.globalAlpha = Math.min(1, f.life * 1.4); ctx.fillStyle = f.color; ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.text, f.x, f.y); ctx.restore(); }
+    ctx.restore();
+    drawMinimap();
+  }
+
+  function drawMinimap() {
+    const mw = miniCanvas.width, mh = miniCanvas.height;
+    miniCtx.setTransform(1, 0, 0, 1, 0, 0); miniCtx.clearRect(0, 0, mw, mh);
+    if (mapReady) miniCtx.drawImage(mapImg, 0, 0, mw, mh);
+    const sx = mw / WORLD_W, sy = mh / WORLD_H;
+    miniCtx.save(); miniCtx.strokeStyle = '#e2c288'; miniCtx.lineWidth = Math.max(2, 2 * dpr); miniCtx.lineCap = 'round';
+    for (const p of PATHS) { miniCtx.beginPath(); p.pts.forEach((pt, idx) => idx === 0 ? miniCtx.moveTo(pt[0]*sx, pt[1]*sy) : miniCtx.lineTo(pt[0]*sx, pt[1]*sy)); miniCtx.stroke(); }
+    miniCtx.restore();
+    for (const n of state.nodes) if (n.tower) { miniCtx.fillStyle = TOWER_MAP[n.tower.type].color; miniCtx.fillRect(n.x*sx-1.5, n.y*sy-1.5, 3, 3); }
+    for (const e of state.enemies) { miniCtx.fillStyle = '#ef4444'; miniCtx.fillRect(e.x*sx-1.5, e.y*sy-1.5, 3, 3); }
+    const tl = screenToWorld(0, 0), br = screenToWorld(vw, vh);
+    miniCtx.strokeStyle = '#38e8ff'; miniCtx.lineWidth = Math.max(1.5, 1.5*dpr);
+    miniCtx.strokeRect(tl.x*sx, tl.y*sy, (br.x-tl.x)*sx, (br.y-tl.y)*sy);
+  }
+
+  // === INPUT ===
+  let dragging = false, hasPanned = false, startX = 0, startY = 0, lastX = 0, lastY = 0;
+  const pointers = new Map(); let lastPinchDist = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    unlockAudio(); canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) { dragging = true; hasPanned = false; startX = lastX = e.clientX; startY = lastY = e.clientY; }
+    else if (pointers.size === 2) { const [a,b] = Array.from(pointers.values()); lastPinchDist = Math.hypot(a.x-b.x, a.y-b.y); dragging = false; }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      const [a,b] = Array.from(pointers.values()); const dist = Math.hypot(a.x-b.x, a.y-b.y);
+      if (lastPinchDist && dist > 0) {
+        const pinchRatio = dist / lastPinchDist;
+        const damped = Math.pow(pinchRatio, 0.7);
+        zoomAt((a.x+b.x)/2, (a.y+b.y)/2, damped);
+      }
+      lastPinchDist = dist; return;
+    }
+    if (!dragging) return;
+    if (!hasPanned && Math.hypot(e.clientX - startX, e.clientY - startY) < 8) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    hasPanned = true; canvas.classList.add('dragging');
+    cam.x -= dx / cam.zoom; cam.y -= dy / cam.zoom; clampCam(); lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    const wasClick = dragging && !hasPanned;
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) lastPinchDist = null;
+    if (pointers.size === 0) { dragging = false; hasPanned = false; canvas.classList.remove('dragging'); }
+    if (wasClick) handleMapClick(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.14 : 0.88); }, { passive: false });
+  miniCanvas.addEventListener('pointerdown', (e) => {
+    const r = miniCanvas.getBoundingClientRect();
+    cam.x = ((e.clientX - r.left) / r.width) * WORLD_W; cam.y = ((e.clientY - r.top) / r.height) * WORLD_H; clampCam();
+  });
+
+  function handleMapClick(sx, sy) {
+    const w = screenToWorld(sx, sy);
+    if (state.airstrikeMode) { triggerAirstrike(w.x, w.y); return; }
+    if (Math.hypot(w.x - HQ_DEF.x, w.y - HQ_DEF.y) <= 46) { state.selected = { kind: 'hq', id: 'hq' }; renderInspector(); return; }
+    for (const lm of state.landmarks) if (Math.hypot(w.x - lm.x, w.y - lm.y) <= 22) { state.selected = { kind: 'landmark', id: lm.id }; renderInspector(); return; }
+    const hitR = Math.max(9, 13 / Math.sqrt(cam.zoom));
+    let bestNode = null, bestD = hitR;
+    for (const n of state.nodes) { const d = Math.hypot(w.x - n.x, w.y - n.y); if (d < bestD) { bestD = d; bestNode = n; } }
+    if (bestNode) {
+      if (!bestNode.tower && state.selectedBrush) {
+        const cost = towerBuildCost(state.selectedBrush);
+        if (state.gold >= cost) {
+          state.gold -= cost; bestNode.tower = { type: state.selectedBrush, level: 1, cd: 0, angle: 0 };
+          spawnExplosion(bestNode.x, bestNode.y, TOWER_MAP[state.selectedBrush].color, 5);
+          sfx('build'); state.selected = { kind: 'node', id: bestNode.id };
+          updateHUD(); renderInspector(); advanceTutorialAfterPlacement(); return;
+        } else showToast(`Need ${cost}G for ${TOWER_MAP[state.selectedBrush].name}`);
+      }
+      state.selected = { kind: 'node', id: bestNode.id }; renderInspector(); return;
+    }
+    state.selected = null; renderInspector();
+  }
+
+  // === UI: EXPANDED SELECTED TOWER CARD ===
+  function renderTowerDock() {
+    const dock = document.getElementById('tower-dock'); dock.innerHTML = '';
+    for (const t of TOWER_TYPES) {
+      const sel = state.selectedBrush === t.id;
+      const cost = towerBuildCost(t.id);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'tower-card' + (sel ? ' selected' : '');
+      const atkTxt = t.buff ? 'Aura' : (t.stun ? `${t.dmg} DMG` : `${t.dmg}`);
+      const rateTxt = t.buff ? 'Support' : `${t.rate.toFixed(1)}/s`;
+      card.innerHTML = `
+        <span class="tc-key">${t.key}</span>
+        <img class="tc-img" src="${TOWER_ICON_SRC[t.id]}" alt="${t.name}">
+        <div class="tc-compact-txt">
+          <div class="tc-name">${t.name}</div>
+          <div class="tc-meta"><span class="g">${cost}G</span> · <span class="p">${t.power}⚡</span></div>
+        </div>
+        <div class="tc-detail">
+          <div class="tc-det-title">${t.name} <span style="color:var(--gold);font-size:11px;">${cost}G</span> <span style="color:var(--cyan);font-size:10px;">${t.power}⚡</span></div>
+          <div class="tc-det-grid">
+            <div>ATK: <b>${atkTxt}</b></div>
+            <div>RATE: <b>${rateTxt}</b></div>
+            <div>RNG: <b>${t.range}</b></div>
+            <div>KEY: <b>${t.key}</b></div>
+          </div>
+          <div class="tc-det-perk">${t.perk}</div>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        state.selectedBrush = t.id; state.airstrikeMode = false; canvas.classList.remove('airstrike-mode');
+        renderTowerDock();
+        if (tutorialStep === 1) {
+          tutorialStep = 2;
+          renderTutorial();
+        }
+      });
+      dock.appendChild(card);
+    }
+  }
+
+  function renderInspector() {
+    const box = document.getElementById('inspector');
+    if (!state.selected) { box.classList.remove('open'); return; }
+    box.classList.add('open');
+    const iconEl = document.getElementById('insp-icon');
+    const badge = document.getElementById('insp-badge'), title = document.getElementById('insp-title');
+    const desc = document.getElementById('insp-desc'), stats = document.getElementById('insp-stats'), actions = document.getElementById('insp-actions');
+    actions.innerHTML = ''; stats.innerHTML = ''; iconEl.style.display = 'none';
+    const mods = getMods();
+
+    if (state.selected.kind === 'hq') {
+      const lv = state.hqLevel, next = HQ_DEF.upgradeCost(lv);
+      badge.textContent = 'MAIN BASE HQ · UNLIMITED LV';
+      title.textContent = `Power Plant (Lv.${lv} / ∞)`;
+      desc.textContent = 'Supplies ⚡ Power cap for all 300 road towers. Upgrade infinitely to expand your grid & HP.';
+      stats.innerHTML = `<div class="insp-stat"><div class="lbl">Power Cap</div><div class="val" style="color:var(--cyan)">${HQ_DEF.powerCap(lv)}⚡</div></div><div class="insp-stat"><div class="lbl">Integrity</div><div class="val" style="color:var(--green)">${Math.round(state.hp)}/${HQ_DEF.maxHp(lv)}</div></div>`;
+      const b = document.createElement('button'); b.className = 'btn btn-primary';
+      b.textContent = `Upgrade (${next.gold}G + ${next.mat}🔩)`; b.disabled = state.gold < next.gold || state.mat < next.mat;
+      b.addEventListener('click', () => {
+        if (state.gold < next.gold || state.mat < next.mat) return;
+        state.gold -= next.gold; state.mat -= next.mat; state.hqLevel++;
+        recordHQLevel(state.hqLevel); renderProfileSummary();
+        state.hp = Math.min(HQ_DEF.maxHp(state.hqLevel), state.hp + 40);
+        sfx('build'); spawnExplosion(HQ_DEF.x, HQ_DEF.y, '#38e8ff', 14); updateHUD(); renderInspector();
+      });
+      actions.appendChild(b); return;
+    }
+    if (state.selected.kind === 'landmark') {
+      const lm = state.landmarks.find(x => x.id === state.selected.id); if (!lm) return;
+      const gCost = Math.round(lm.goldCost * Math.pow(1.95, lm.level));
+      const mCost = Math.round(lm.matCost * (lm.level + 1) * 1.35);
+      badge.textContent = 'HEXAGON LANDMARK'; title.textContent = `${lm.icon} ${lm.name}`; desc.textContent = lm.desc;
+      stats.innerHTML = `<div class="insp-stat"><div class="lbl">Status</div><div class="val" style="color:var(--gold)">${lm.level===0?'Unbuilt':`Lv.${lm.level} / 10`}</div></div><div class="insp-stat"><div class="lbl">Next Cost</div><div class="val" style="font-size:11px">${lm.level<10?`${gCost}G · ${mCost}🔩`:'MAX'}</div></div>`;
+      if (lm.level < 10) {
+        const b = document.createElement('button'); b.className = 'btn btn-primary';
+        b.textContent = `${lm.level===0?'Build':'Upgrade'} (${gCost}G + ${mCost}🔩)`; b.disabled = state.gold < gCost || state.mat < mCost;
+        b.addEventListener('click', () => {
+          if (state.gold < gCost || state.mat < mCost) return;
+          state.gold -= gCost; state.mat -= mCost; lm.level++;
+          sfx('build'); spawnExplosion(lm.x, lm.y, '#f5c84c', 12);
+          showToast(`${lm.name} upgraded to Lv.${lm.level}!`);
+          renderTowerDock(); updateHUD(); renderInspector();
+        });
+        actions.appendChild(b);
+      }
+      return;
+    }
+    if (state.selected.kind === 'node') {
+      const n = state.nodes[state.selected.id]; if (!n) return;
+      badge.textContent = `ROAD NODE #${n.id + 1} / 300`;
+      if (!n.tower) {
+        const t = TOWER_MAP[state.selectedBrush], cost = towerBuildCost(t.id);
+        iconEl.src = TOWER_ICON_SRC[t.id]; iconEl.style.display = 'block';
+        title.textContent = `Build ${t.name}`; desc.textContent = t.desc;
+        const b = document.createElement('button'); b.className = 'btn btn-primary';
+        b.textContent = `Build (${cost}G)`; b.disabled = state.gold < cost;
+        b.addEventListener('click', () => {
+          if (state.gold < cost) return;
+          state.gold -= cost; n.tower = { type: t.id, level: 1, cd: 0, angle: 0 };
+          sfx('build'); spawnExplosion(n.x, n.y, t.color, 6); updateHUD(); renderInspector(); advanceTutorialAfterPlacement();
+        });
+        actions.appendChild(b);
+      } else {
+        const def = TOWER_MAP[n.tower.type], st = getTowerStats(n, mods);
+        iconEl.src = TOWER_ICON_SRC[n.tower.type]; iconEl.style.display = 'block';
+        title.textContent = `${def.name} (Lv.${n.tower.level})`; desc.textContent = def.desc;
+        stats.innerHTML = `
+          <div class="insp-stat"><div class="lbl">${def.stun?'Stun Dur':'Attack'}</div><div class="val" style="${def.stun?'color:#fde047':''}">${def.buff?'+25% Aura':(def.stun?st.stunDur.toFixed(1)+'s':Math.round(st.dmg))}</div></div>
+          <div class="insp-stat"><div class="lbl">Range</div><div class="val">${Math.round(st.range)}</div></div>
+          <div class="insp-stat"><div class="lbl">${def.stun?'Targets':'Fire Rate'}</div><div class="val">${def.buff?'Support':(def.stun?'Up to '+st.stunTargets:st.rate.toFixed(1)+'/s')}</div></div>
+          <div class="insp-stat"><div class="lbl">Power</div><div class="val" style="color:var(--cyan)">${def.power * n.tower.level}⚡</div></div>
+        `;
+        if (n.tower.level < 3) {
+          const uc = towerUpgradeCost(n.tower);
+          const u = document.createElement('button'); u.className = 'btn btn-primary';
+          u.textContent = `Upgrade (${uc}G)`; u.disabled = state.gold < uc;
+          u.addEventListener('click', () => {
+            if (state.gold < uc) return;
+            state.gold -= uc; n.tower.level++; sfx('build'); spawnExplosion(n.x, n.y, def.color, 8); updateHUD(); renderInspector();
+            if (tutorialStep === 3 && tutorialWaveStarted) completeTutorial();
+          });
+          actions.appendChild(u);
+        }
+        const sellVal = Math.round(TOWER_MAP[n.tower.type].cost * n.tower.level * 0.75);
+        const s = document.createElement('button'); s.className = 'btn btn-danger';
+        s.textContent = `Sell (+${sellVal}G)`;
+        s.addEventListener('click', () => { state.gold += sellVal; n.tower = null; updateHUD(); renderInspector(); });
+        actions.appendChild(s);
+      }
+    }
+  }
+
+  function renderCodex() {
+    document.getElementById('codex-wave').textContent = state.wave;
+    const list = document.getElementById('codex-list'); list.innerHTML = '';
+    for (const base of Object.values(ENEMY_TYPES)) {
+      const st = getScaledEnemyStats(base.code, state.wave);
+      const row = document.createElement('div');
+      row.style.cssText = 'display:grid;grid-template-columns:38px 1fr 72px 86px 70px;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);font-size:11px;';
+      row.innerHTML = `<div style="height:24px;border-radius:6px;background:${st.color};color:#071018;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:10px;">${st.code}</div><div><div style="font-weight:800;color:#fff;">${st.name} <span style="color:var(--muted);font-size:10px;">(W${st.unlockWave}+)</span></div><div style="color:var(--muted);font-size:10px;">Drop: ${st.reward}G · Wt: ${st.weight}</div></div><div><div style="color:var(--muted);font-size:9px;">HP</div><div style="font-weight:800;color:#fff;">${st.hp}</div></div><div><div style="color:var(--muted);font-size:9px;">SPEED</div><div style="font-weight:800;color:var(--cyan);">${st.speed} (${st.speedLabel})</div></div><div><div style="color:var(--muted);font-size:9px;">SLOW RES</div><div style="font-weight:800;color:${st.slowRes>0?'#fbbf24':'#94a3b8'};">${st.resLabel}</div></div>`;
+      list.appendChild(row);
+    }
+  }
+
+  function renderPlaySummary() {
+    const continuing = hasSavedRun || state.waveActive || state.wave > 1;
+    document.getElementById('home-play-btn').textContent = state.gameOver ? 'Start New Run' : continuing ? `Continue Wave ${state.wave}` : `Start Wave ${state.wave}`;
+    document.getElementById('home-best-wave').textContent = Math.max(best.bestWave, state.wave);
+    document.getElementById('home-best-towers').textContent = `${Math.max(best.bestTowers, getMods().activeTowers)} / 300`;
+  }
+
+  function renderTowerCodex() {
+    const list = document.getElementById('home-tower-codex');
+    list.replaceChildren();
+    for (const tower of TOWER_TYPES) {
+      const card = document.createElement('article');
+      card.className = 'codex-tower-card';
+      const head = document.createElement('div');
+      head.className = 'codex-tower-head';
+      const icon = document.createElement('img');
+      icon.src = TOWER_ICON_SRC[tower.id];
+      icon.alt = `${tower.name} tower icon`;
+      const title = document.createElement('div');
+      title.innerHTML = `<strong></strong><small></small>`;
+      title.querySelector('strong').textContent = tower.name;
+      title.querySelector('small').textContent = tower.perk;
+      head.append(icon, title);
+      const levels = document.createElement('div');
+      levels.className = 'codex-levels';
+      for (let level = 1; level <= 3; level++) {
+        const damage = tower.dmg * (1 + 0.55 * (level - 1));
+        const rate = tower.rate * (1 + 0.35 * (level - 1));
+        const stunTargets = level === 1 ? 3 : (level === 2 ? 5 : 10);
+        const stunDuration = level === 1 ? 1 : (level === 2 ? 4 : 7);
+        const special = tower.stun
+          ? `Stun: ${stunTargets} enemies for ${stunDuration}s`
+          : tower.slow
+            ? `Slow: ${Math.round(tower.slow * 100)}%`
+            : tower.buff
+              ? 'Aura: +25% damage, +15% range'
+              : tower.splash > 0
+                ? `Splash radius: ${tower.splash}`
+                : tower.chain > 0
+                  ? `Chain hits: ${tower.chain}`
+                  : tower.perk;
+        const row = document.createElement('div');
+        row.className = 'codex-level';
+        const damageText = tower.buff ? 'Support (no direct damage)' : `${damage.toFixed(1)} damage`;
+        const rateText = tower.buff ? 'Support aura' : `${rate.toFixed(2)} shots/s`;
+        row.innerHTML = `<b>Lv.${level}</b> · <span class="damage"></span> · <span class="rate"></span><br><span class="special"></span> · <span class="power"></span>`;
+        row.querySelector('.damage').textContent = damageText;
+        row.querySelector('.rate').textContent = rateText;
+        row.querySelector('.special').textContent = special;
+        row.querySelector('.power').textContent = `${tower.power * level} power`;
+        levels.appendChild(row);
+      }
+      card.append(head, levels);
+      list.appendChild(card);
+    }
+  }
+
+  function landmarkBonus(landmark, level) {
+    const amount = landmark.baseVal * level;
+    if (landmark.role === 'gold') return `+${amount}G / wave`;
+    if (landmark.role === 'dmg') return `+${Math.round(amount * 100)}% tower damage`;
+    if (landmark.role === 'range') return `+${Math.round(amount * 100)}% tower range`;
+    if (landmark.role === 'rate') return `+${Math.round(amount * 100)}% fire rate`;
+    if (landmark.role === 'heal') return `+${amount} HQ HP after each wave`;
+    if (landmark.role === 'market') return `+${amount}G / wave · -${Math.min(50, 6 * level)}% tower cost`;
+    if (landmark.role === 'mat') return `+${amount} materials / wave`;
+    if (landmark.role === 'bounty') return `+${Math.round(amount * 100)}% enemy bounty`;
+    if (landmark.role === 'port') return `+${amount} materials / wave · -${Math.min(65, 8 * level)}% skill cooldown`;
+    return landmark.desc;
+  }
+
+  function renderBuildingCodex() {
+    const list = document.getElementById('home-landmark-codex');
+    list.replaceChildren();
+    const hq = document.createElement('article');
+    hq.className = 'home-card';
+    const hqTitle = document.createElement('h3');
+    hqTitle.textContent = '⚡ Power Plant HQ · Unlimited levels';
+    const hqText = document.createElement('p');
+    hqText.textContent = 'Power cap: 24 + 30 per level after Lv.1. HQ integrity: 100 + 40 per level after Lv.1. Upgrade cost at level L: round(180 × 1.55^(L−1))G + round(35 × 1.28^(L−1)) materials.';
+    hq.append(hqTitle, hqText);
+    list.appendChild(hq);
+    for (const landmark of LANDMARK_DEFS) {
+      const card = document.createElement('details');
+      card.className = 'landmark-card';
+      const summary = document.createElement('summary');
+      const icon = document.createElement('span');
+      icon.textContent = landmark.icon;
+      summary.append(icon, document.createTextNode(landmark.name));
+      const levels = document.createElement('div');
+      levels.className = 'landmark-level-list';
+      for (let level = 1; level <= 10; level++) {
+        const row = document.createElement('div');
+        row.className = 'landmark-level';
+        row.textContent = `Lv.${level} · ${landmarkBonus(landmark, level)}`;
+        levels.appendChild(row);
+      }
+      card.append(summary, levels);
+      list.appendChild(card);
+    }
+  }
+
+  function renderMedals() {
+    const medals = [
+      { name: 'Power Engineer', description: 'Reach HQ Level 5.', unlocked: lifetime.highestHQLevel >= 5 },
+      { name: 'Crossroad Tactician', description: 'Build 50 towers in one run.', unlocked: best.bestTowers >= 50 },
+      { name: 'Wave 20 Survivor', description: 'Reach Wave 20.', unlocked: best.bestWave >= 20 },
+      { name: '300-Tower Army', description: 'Build all 300 towers in one run.', unlocked: best.bestTowers >= 300 }
+    ];
+    const list = document.getElementById('profile-medals');
+    list.replaceChildren();
+    for (const medal of medals) {
+      const card = document.createElement('div');
+      card.className = `medal-card${medal.unlocked ? ' unlocked' : ''}`;
+      const name = document.createElement('strong');
+      name.textContent = `${medal.unlocked ? '🏅' : '🔒'} ${medal.name}`;
+      const description = document.createElement('span');
+      description.textContent = medal.description;
+      card.append(name, description);
+      list.appendChild(card);
+    }
+  }
+
+  function renderProfileSummary() {
+    document.getElementById('profile-enemies').textContent = lifetime.enemiesDefeated.toLocaleString();
+    document.getElementById('profile-bosses').textContent = lifetime.bossesSlain.toLocaleString();
+    document.getElementById('profile-hq-level').textContent = lifetime.highestHQLevel.toLocaleString();
+    document.getElementById('profile-auth-view').hidden = Boolean(authSession);
+    document.getElementById('profile-signed-in').hidden = !authSession;
+    document.getElementById('profile-callsign').required = true;
+    document.getElementById('profile-password').autocomplete = signupMode ? 'new-password' : 'current-password';
+    document.getElementById('profile-auth-title').textContent = signupMode ? 'Register your codename' : 'Sign in with your codename';
+    document.getElementById('profile-auth-description').textContent = signupMode
+      ? 'Create a player account using only a codename and password.'
+      : 'Sign in to sync your best run and view your global rank.';
+    document.getElementById('profile-submit').textContent = signupMode ? 'Create account' : 'Sign in';
+    document.getElementById('profile-mode-toggle').textContent = signupMode ? 'Already registered? Sign in' : 'New commander? Create an account';
+    if (authSession) {
+      const name = currentProfile?.display_name || authSession.user?.user_metadata?.display_name || 'Commander';
+      document.getElementById('profile-player-name').textContent = name;
+      document.getElementById('profile-player-login').textContent = 'Signed in with your codename. Keep your password safe; there is no email reset.';
+    }
+    renderMedals();
+    renderPlaySummary();
+  }
+
+  function setProfileStatus(message, isError = false) {
+    const status = document.getElementById('profile-auth-status');
+    status.textContent = message;
+    status.style.color = isError ? 'var(--red)' : 'var(--muted)';
+  }
+
+  function setSessionStatus(message, isError = false) {
+    const status = document.getElementById('profile-session-status');
+    status.textContent = message;
+    status.style.color = isError ? 'var(--red)' : 'var(--muted)';
+  }
+
+  async function supabaseRequest(endpoint, { method = 'GET', body, token = authSession?.access_token, headers = {} } = {}) {
+    const url = endpoint instanceof URL ? endpoint.toString() : `${SUPABASE_URL}/${String(endpoint).replace(/^\/+/, '')}`;
+    const requestHeaders = {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
+      ...headers
+    };
+    if (body !== undefined) requestHeaders['Content-Type'] = 'application/json';
+    const response = await fetch(url, {
+      method,
+      headers: requestHeaders,
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    const text = await response.text();
+    let data = null;
+    if (text) {
+      try { data = JSON.parse(text); } catch { data = text; }
+    }
+    if (!response.ok) {
+      const reason = data && typeof data === 'object'
+        ? data.message || data.msg || data.error_description || data.error
+        : data;
+      const error = new Error(reason || `Supabase request failed (${response.status})`);
+      error.status = response.status;
+      throw error;
+    }
+    const range = response.headers.get('Content-Range');
+    const count = range && range.includes('/') ? Number(range.split('/').pop()) : null;
+    return { data, count };
+  }
+
+  function codenameToEmail(codename) {
+    const clean = codename.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    return `${clean}@player.defendpolo.local`;
+  }
+
+  function validateCodename(codename) {
+    const trimmed = codename.trim();
+    if (trimmed.length < 3 || trimmed.length > 20) {
+      return 'Codename must be 3–20 characters.';
+    }
+    if (!/^[a-zA-Z0-9_ ]+$/.test(trimmed)) {
+      return 'Use only letters, numbers, spaces, or underscores.';
+    }
+    return null;
+  }
+
+  async function registerPlayer(codename, password) {
+    const validationError = validateCodename(codename);
+    if (validationError) throw new Error(validationError);
+    if (password.length < 6) throw new Error('Password must be at least 6 characters.');
+    const displayName = codename.trim();
+    let data;
+    try {
+      ({ data } = await supabaseRequest('auth/v1/signup', {
+        method: 'POST',
+        token: null,
+        body: {
+          email: codenameToEmail(displayName),
+          password,
+          data: { display_name: displayName }
+        }
+      }));
+    } catch (error) {
+      if (error instanceof Error && error.message.toLowerCase().includes('already')) {
+        throw new Error('Codename is already taken. Try logging in instead.');
+      }
+      throw error;
+    }
+    if (!data?.access_token || !data?.user?.id) {
+      throw new Error('Registration needs immediate sign-in. In Supabase, turn Authentication → Providers → Email → Confirm email OFF, save, then register again.');
+    }
+    let profiles;
+    try {
+      ({ data: profiles } = await supabaseRequest('rest/v1/profiles', {
+        method: 'POST',
+        token: data.access_token,
+        body: { id: data.user.id, display_name: displayName },
+        headers: { Prefer: 'return=representation' }
+      }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message.toLowerCase() : '';
+      if (message.includes('idx_profiles_display_name_ci') || message.includes('duplicate key')) {
+        throw new Error('Codename is already taken. Choose a different codename.');
+      }
+      throw error;
+    }
+    persistAuthSession(data);
+    currentProfile = Array.isArray(profiles) ? profiles[0] : { id: data.user.id, display_name: displayName };
+    return data.user;
+  }
+
+  async function loginPlayer(codename, password) {
+    const validationError = validateCodename(codename);
+    if (validationError) throw new Error(validationError);
+    let data;
+    try {
+      ({ data } = await supabaseRequest('auth/v1/token?grant_type=password', {
+        method: 'POST',
+        token: null,
+        body: { email: codenameToEmail(codename), password }
+      }));
+    } catch (error) {
+      if (error?.status === 400 || error?.status === 401 || error?.status === 422) {
+        throw new Error('Wrong codename or password.');
+      }
+      throw error;
+    }
+    persistAuthSession(data);
+    await loadProfileForSession();
+    return data.user;
+  }
+
+  function persistAuthSession(session) {
+    if (!session?.access_token || !session?.user?.id) throw new Error('Supabase did not return a valid sign-in session.');
+    const nextSession = {
+      ...session,
+      expires_at: session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600)
+    };
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(nextSession)); } catch (error) {
+      throw new Error(`Could not save your sign-in session in this browser: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    authSession = nextSession;
+  }
+
+  async function loadProfileForSession() {
+    const url = new URL(`${SUPABASE_URL}/rest/v1/profiles`);
+    url.searchParams.set('select', 'id,display_name,created_at');
+    url.searchParams.set('id', `eq.${authSession.user.id}`);
+    url.searchParams.set('limit', '1');
+    const { data } = await supabaseRequest(url);
+    let profile = Array.isArray(data) ? data[0] : null;
+    if (!profile) {
+      const metadataName = authSession.user.user_metadata?.display_name;
+      const emailName = authSession.user.email?.split('@')[0];
+      const candidate = String(metadataName || emailName || 'Commander').slice(0, 24);
+      const displayName = candidate.length >= 2 ? candidate : 'Commander';
+      const result = await supabaseRequest('rest/v1/profiles?on_conflict=id', {
+        method: 'POST',
+        body: [{ id: authSession.user.id, display_name: displayName }],
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' }
+      });
+      profile = Array.isArray(result.data) ? result.data[0] : null;
+      if (!profile) profile = { id: authSession.user.id, display_name: displayName };
+    }
+    currentProfile = profile;
+  }
+
+  async function restoreAuthSession() {
+    let raw;
+    try { raw = localStorage.getItem(AUTH_KEY); } catch (error) {
+      throw new Error(`Could not read the saved sign-in session: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (!raw) return;
+    let saved;
+    try { saved = JSON.parse(raw); } catch {
+      try { localStorage.removeItem(AUTH_KEY); } catch {}
+      throw new Error('The saved sign-in session is invalid. Please sign in again.');
+    }
+    if (!saved?.access_token || !saved?.user?.id) return;
+    authSession = saved;
+    if (Number(saved.expires_at) <= Math.floor(Date.now() / 1000) + 60) {
+      if (!saved.refresh_token) throw new Error('Your saved session expired. Please sign in again.');
+      const { data } = await supabaseRequest('auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        token: null,
+        body: { refresh_token: saved.refresh_token }
+      });
+      persistAuthSession(data);
+    }
+    await loadProfileForSession();
+  }
+
+  async function syncRunToSupabase() {
+    if (!authSession || !currentProfile) return;
+    if (state.wave === 1 && best.bestWave <= 1 && best.bestTowers === 0 && !state.gameOver) return;
+    const ownUrl = new URL(`${SUPABASE_URL}/rest/v1/leaderboard_runs`);
+    ownUrl.searchParams.set('select', 'best_wave,towers_built,hq_level');
+    ownUrl.searchParams.set('user_id', `eq.${authSession.user.id}`);
+    ownUrl.searchParams.set('limit', '1');
+    const { data } = await supabaseRequest(ownUrl);
+    const savedRun = Array.isArray(data) ? data[0] : null;
+    const mods = getMods();
+    const run = {
+      user_id: authSession.user.id,
+      best_wave: Math.max(Number(savedRun?.best_wave) || 1, best.bestWave, state.wave),
+      towers_built: Math.max(Number(savedRun?.towers_built) || 0, best.bestTowers, mods.activeTowers),
+      hq_level: Math.max(Number(savedRun?.hq_level) || 1, state.hqLevel),
+      updated_at: new Date().toISOString()
+    };
+    await supabaseRequest('rest/v1/leaderboard_runs?on_conflict=user_id', {
+      method: 'POST',
+      body: [run],
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
+    });
+    if (document.getElementById('home-panel-leaderboard').classList.contains('active')) {
+      await loadLeaderboard();
+    }
+  }
+
+  function reportLeaderboardError(error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const status = document.getElementById('leaderboard-status');
+    status.textContent = `Leaderboard sync failed: ${message}`;
+    status.style.color = 'var(--red)';
+    setProfileStatus(`Leaderboard sync failed: ${message}`, true);
+    setSessionStatus(`Leaderboard sync failed: ${message}`, true);
+    showToast(`Leaderboard sync failed: ${message}`);
+  }
+
+  function appendLeaderboardCell(row, value) {
+    const cell = document.createElement('td');
+    cell.textContent = value;
+    row.appendChild(cell);
+  }
+
+  async function loadLeaderboard() {
+    const requestId = ++leaderboardRequest;
+    const status = document.getElementById('leaderboard-status');
+    const rows = document.getElementById('leaderboard-rows');
+    const personal = document.getElementById('leaderboard-personal');
+    status.textContent = 'Loading leaderboard…';
+    status.style.color = 'var(--muted)';
+    try {
+      const topUrl = new URL(`${SUPABASE_URL}/rest/v1/leaderboard_runs`);
+      topUrl.searchParams.set('select', 'user_id,best_wave,towers_built,updated_at,profiles(display_name)');
+      topUrl.searchParams.set('order', 'best_wave.desc,towers_built.desc,updated_at.asc,user_id.asc');
+      topUrl.searchParams.set('limit', '50');
+      const { data: topRows } = await supabaseRequest(topUrl);
+      let ownRow = null;
+      let ownRank = null;
+      if (authSession) {
+        const ownUrl = new URL(`${SUPABASE_URL}/rest/v1/leaderboard_runs`);
+        ownUrl.searchParams.set('select', 'user_id,best_wave,towers_built,hq_level,updated_at,profiles(display_name)');
+        ownUrl.searchParams.set('user_id', `eq.${authSession.user.id}`);
+        ownUrl.searchParams.set('limit', '1');
+        const { data: ownData } = await supabaseRequest(ownUrl);
+        ownRow = Array.isArray(ownData) ? ownData[0] : null;
+        if (ownRow) {
+          const rankUrl = new URL(`${SUPABASE_URL}/rest/v1/leaderboard_runs`);
+          rankUrl.searchParams.set('select', 'id');
+          rankUrl.searchParams.set('or', `(best_wave.gt.${ownRow.best_wave},and(best_wave.eq.${ownRow.best_wave},towers_built.gt.${ownRow.towers_built}),and(best_wave.eq.${ownRow.best_wave},towers_built.eq.${ownRow.towers_built},updated_at.lt.${ownRow.updated_at}),and(best_wave.eq.${ownRow.best_wave},towers_built.eq.${ownRow.towers_built},updated_at.eq.${ownRow.updated_at},user_id.lt.${ownRow.user_id}))`);
+          const rankResult = await supabaseRequest(rankUrl, { headers: { Prefer: 'count=exact', Range: '0-0' } });
+          ownRank = (rankResult.count ?? 0) + 1;
+        }
+      }
+      if (requestId !== leaderboardRequest) return;
+      rows.replaceChildren();
+      for (const [index, run] of (Array.isArray(topRows) ? topRows : []).entries()) {
+        const row = document.createElement('tr');
+        const embedded = Array.isArray(run.profiles) ? run.profiles[0] : run.profiles;
+        appendLeaderboardCell(row, String(index + 1));
+        appendLeaderboardCell(row, embedded?.display_name || 'Commander');
+        appendLeaderboardCell(row, String(run.best_wave));
+        appendLeaderboardCell(row, String(run.towers_built));
+        appendLeaderboardCell(row, run.updated_at ? new Date(run.updated_at).toLocaleDateString() : '—');
+        rows.appendChild(row);
+      }
+      status.textContent = `Showing ${(Array.isArray(topRows) ? topRows.length : 0)} of the top 50 runs.`;
+      if (!authSession) {
+        personal.textContent = 'Sign in to see your personal rank.';
+      } else if (ownRow) {
+        const embedded = Array.isArray(ownRow.profiles) ? ownRow.profiles[0] : ownRow.profiles;
+        personal.textContent = `Your rank: #${ownRank} · ${embedded?.display_name || currentProfile?.display_name || 'Commander'} · Wave ${ownRow.best_wave} · ${ownRow.towers_built} towers`;
+      } else {
+        personal.textContent = 'Your personal rank will appear after your first run is synced.';
+      }
+    } catch (error) {
+      if (requestId !== leaderboardRequest) return;
+      status.textContent = `Could not load leaderboard: ${error instanceof Error ? error.message : String(error)}`;
+      status.style.color = 'var(--red)';
+      personal.textContent = authSession ? 'Your personal rank is currently unavailable.' : 'Sign in to see your personal rank.';
+    }
+  }
+
+  function showHomeTab(name) {
+    document.getElementById('home-screen').hidden = false;
+    renderPlaySummary();
+    for (const tab of document.querySelectorAll('.home-tab')) {
+      const active = tab.id === `home-tab-${name}`;
+      tab.setAttribute('aria-selected', String(active));
+      document.getElementById(tab.getAttribute('aria-controls')).classList.toggle('active', active);
+    }
+    if (name === 'codex') {
+      renderTowerCodex();
+      renderBuildingCodex();
+    } else if (name === 'profile') {
+      renderProfileSummary();
+    } else if (name === 'leaderboard') {
+      loadLeaderboard();
+    }
+  }
+
+  function closeHomeScreen() {
+    document.getElementById('home-screen').hidden = true;
+  }
+
+  async function submitProfileAuth(event) {
+    event.preventDefault();
+    const password = document.getElementById('profile-password').value;
+    const codename = document.getElementById('profile-callsign').value;
+    const submit = document.getElementById('profile-submit');
+    submit.disabled = true;
+    setProfileStatus(signupMode ? 'Registering codename…' : 'Signing in…');
+    try {
+      const user = signupMode
+        ? await registerPlayer(codename, password)
+        : await loginPlayer(codename, password);
+      renderProfileSummary();
+      setSessionStatus(`Signed in as ${currentProfile?.display_name || user.user_metadata?.display_name || codename.trim()}.`);
+      syncRunToSupabase().catch(reportLeaderboardError);
+      if (document.getElementById('home-panel-leaderboard').classList.contains('active')) loadLeaderboard();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (authSession) {
+        renderProfileSummary();
+        setSessionStatus(message, true);
+      } else {
+        setProfileStatus(message, true);
+      }
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  async function signOutProfile() {
+    const button = document.getElementById('profile-sign-out');
+    button.disabled = true;
+    try {
+      await supabaseRequest('auth/v1/logout', { method: 'POST' });
+      authSession = null;
+      currentProfile = null;
+      let storageWarning = '';
+      try { localStorage.removeItem(AUTH_KEY); } catch (error) {
+        storageWarning = ` Sign-in data could not be cleared from this browser: ${error instanceof Error ? error.message : String(error)}`;
+      }
+      signupMode = false;
+      renderProfileSummary();
+      setProfileStatus(`Signed out.${storageWarning}`, Boolean(storageWarning));
+      document.getElementById('leaderboard-personal').textContent = 'Sign in to see your personal rank.';
+      if (document.getElementById('home-panel-leaderboard').classList.contains('active')) loadLeaderboard();
+    } catch (error) {
+      setSessionStatus(error instanceof Error ? error.message : String(error), true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function updateHUD() {
+    const mods = getMods();
+    document.getElementById('res-gold').textContent = Math.floor(state.gold);
+    document.getElementById('res-gold').parentElement.title = `Gold (Landmarks: +${mods.waveGold}G/wave)`;
+    document.getElementById('res-mat').textContent = Math.floor(state.mat);
+    document.getElementById('res-pow').textContent = `${mods.powerUsed}/${mods.powerCap}`;
+    document.getElementById('pill-power').classList.toggle('warn', mods.brownout);
+    document.getElementById('res-hp').textContent = `${Math.round(state.hp)}/${HQ_DEF.maxHp(state.hqLevel)}`;
+    document.getElementById('pill-hp').classList.toggle('low', state.hp < HQ_DEF.maxHp(state.hqLevel) * 0.35);
+    document.getElementById('res-wave').textContent = state.wave;
+    document.getElementById('res-best').textContent = Math.max(best.bestWave, state.wave);
+    document.getElementById('res-nodes').textContent = `${mods.activeTowers}/300`;
+
+    const wb = document.getElementById('btn-wave');
+    wb.disabled = state.waveActive || state.gameOver;
+    wb.textContent = state.waveActive ? `Wave ${state.wave}…` : `▶ Wave ${state.wave}`;
+
+    document.getElementById('btn-auto').classList.toggle('active', state.autoNext);
+    const airBtn = document.getElementById('btn-airstrike');
+    airBtn.disabled = state.cdAirstrike > 0 || state.gameOver; airBtn.classList.toggle('active', state.airstrikeMode);
+    document.getElementById('cd-airstrike').textContent = state.cdAirstrike > 0 ? `(${Math.ceil(state.cdAirstrike)}s)` : '';
+    const ovBtn = document.getElementById('btn-overcharge');
+    ovBtn.disabled = state.cdOvercharge > 0 || state.gameOver; ovBtn.classList.toggle('active', state.overchargeTimer > 0);
+    document.getElementById('cd-overcharge').textContent = state.cdOvercharge > 0 ? `(${Math.ceil(state.cdOvercharge)}s)` : '';
+  }
+
+  // === CONTROLS ===
+  function tutorialWasCompleted() {
+    try { return localStorage.getItem('dp_tutorial_done') === '1'; }
+    catch (error) {
+      console.warn('Could not read tutorial progress:', error);
+      return false;
+    }
+  }
+
+  function renderTutorial() {
+    const card = document.getElementById('tutorial-card');
+    const progress = document.getElementById('tutorial-progress');
+    const title = document.getElementById('tutorial-title');
+    const copy = document.getElementById('tutorial-copy');
+    const finish = document.getElementById('tutorial-finish-btn');
+    for (const id of ['bottom-bar', 'btn-wave', 'pill-gold', 'inspector']) {
+      document.getElementById(id).classList.remove('tutorial-highlight');
+    }
+    document.querySelectorAll('#insp-actions .tutorial-highlight').forEach((element) => {
+      element.classList.remove('tutorial-highlight');
+    });
+    card.hidden = tutorialStep === 0;
+    if (tutorialStep === 0) return;
+
+    progress.textContent = `Step ${tutorialStep} of 3`;
+    finish.hidden = !(tutorialStep === 3 && tutorialWaveStarted);
+    if (tutorialStep === 1) {
+      title.textContent = 'Choose a tower';
+      copy.textContent = 'Select any tower in the highlighted dock. Its gold cost and power use are shown on the card.';
+      document.getElementById('bottom-bar').classList.add('tutorial-highlight');
+    } else if (tutorialStep === 2) {
+      title.textContent = 'Place the tower';
+      copy.textContent = 'Tap any glowing empty road node on the island. Your selected tower will be built there.';
+    } else if (!tutorialWaveStarted) {
+      title.textContent = 'Start Wave 1';
+      copy.textContent = `Click the highlighted Wave ${state.wave} button. Towers defend automatically; enemy kills drop gold, and clearing a wave earns bonus gold.`;
+      document.getElementById('btn-wave').classList.add('tutorial-highlight');
+      document.getElementById('pill-gold').classList.add('tutorial-highlight');
+    } else {
+      title.textContent = 'Defend, earn, upgrade';
+      copy.textContent = 'Your tower attacks automatically. Enemies drop gold and each cleared wave grants bonus gold. Upgrade the highlighted tower when ready, or finish the tutorial and keep defending.';
+      document.getElementById('pill-gold').classList.add('tutorial-highlight');
+      const inspector = document.getElementById('inspector');
+      if (inspector.classList.contains('open')) {
+        inspector.classList.add('tutorial-highlight');
+        const upgradeButton = document.querySelector('#insp-actions .btn-primary');
+        if (upgradeButton) upgradeButton.classList.add('tutorial-highlight');
+      }
+    }
+  }
+
+  function startTutorial() {
+    tutorialStep = 1;
+    tutorialWaveStarted = false;
+    renderTutorial();
+  }
+
+  function advanceTutorialAfterPlacement() {
+    if (tutorialStep !== 2) return;
+    tutorialStep = 3;
+    renderTutorial();
+  }
+
+  function completeTutorial() {
+    tutorialStep = 0;
+    tutorialWaveStarted = false;
+    renderTutorial();
+    try { localStorage.setItem('dp_tutorial_done', '1'); }
+    catch (error) {
+      console.warn('Could not save tutorial progress:', error);
+      showToast('Tutorial finished, but this browser could not save that progress.');
+      return;
+    }
+    showToast('Tutorial complete — defend the island!');
+  }
+
+  function checkFirstVisit() {
+    try {
+      if (!localStorage.getItem('dp_welcomed')) {
+        document.getElementById('welcome-modal').hidden = false;
+      }
+    } catch (e) {}
+  }
+  document.getElementById('welcome-play-btn').addEventListener('click', () => {
+    try { localStorage.setItem('dp_welcomed', '1'); } catch (e) {}
+    document.getElementById('welcome-modal').hidden = true;
+  });
+  document.getElementById('home-tutorial-btn').addEventListener('click', () => {
+    closeHomeScreen();
+    startTutorial();
+  });
+  document.getElementById('tutorial-skip-btn').addEventListener('click', completeTutorial);
+  document.getElementById('tutorial-finish-btn').addEventListener('click', completeTutorial);
+  document.getElementById('btn-enter-island').addEventListener('click', closeHomeScreen);
+  document.getElementById('home-play-btn').addEventListener('click', () => {
+    if (state.gameOver) {
+      clearSave();
+      initState();
+      document.getElementById('modal').classList.remove('open');
+      renderTowerDock(); renderInspector(); updateHUD(); renderProfileSummary(); fitMap();
+    }
+    closeHomeScreen();
+    if (!state.waveActive) startWave();
+  });
+  for (const tab of document.querySelectorAll('.home-tab')) {
+    tab.addEventListener('click', () => showHomeTab(tab.id.replace('home-tab-', '')));
+  }
+  document.getElementById('leaderboard-refresh').addEventListener('click', loadLeaderboard);
+  document.getElementById('profile-auth-form').addEventListener('submit', submitProfileAuth);
+  document.getElementById('profile-mode-toggle').addEventListener('click', () => {
+    signupMode = !signupMode;
+    document.getElementById('profile-auth-form').reset();
+    setProfileStatus('');
+    renderProfileSummary();
+  });
+  document.getElementById('profile-sign-out').addEventListener('click', signOutProfile);
+  document.getElementById('btn-wave').addEventListener('click', startWave);
+  document.getElementById('btn-auto').addEventListener('click', () => {
+    state.autoNext = !state.autoNext; state.autoTimer = 0;
+    showToast(state.autoNext ? 'Auto-Next Wave ON' : 'Auto-Next Wave OFF'); updateHUD();
+  });
+  document.getElementById('btn-speed').addEventListener('click', () => { state.speed = state.speed === 1 ? 2 : (state.speed === 2 ? 3 : 1); document.getElementById('btn-speed').textContent = `${state.speed}×`; });
+  document.getElementById('btn-pause').addEventListener('click', () => { state.paused = !state.paused; document.getElementById('btn-pause').textContent = state.paused ? '▶' : '⏸'; });
+  document.getElementById('btn-codex').addEventListener('click', () => { renderCodex(); document.getElementById('codex-modal').classList.add('open'); });
+  document.getElementById('btn-codex-close').addEventListener('click', () => document.getElementById('codex-modal').classList.remove('open'));
+  document.getElementById('btn-share').addEventListener('click', shareScore);
+  document.getElementById('btn-modal-share').addEventListener('click', shareScore);
+  document.getElementById('btn-mute').addEventListener('click', () => { muted = !muted; document.getElementById('btn-mute').textContent = muted ? '🔇' : '🔊'; });
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    clearSave(); initState(); document.getElementById('modal').classList.remove('open');
+    renderTowerDock(); renderInspector(); updateHUD(); renderProfileSummary(); fitMap(); showToast('New run started!');
+  });
+  document.getElementById('btn-modal-restart').addEventListener('click', () => {
+    clearSave(); initState(); document.getElementById('modal').classList.remove('open');
+    renderTowerDock(); renderInspector(); updateHUD(); renderProfileSummary(); fitMap();
+  });
+  document.getElementById('btn-zoom-in').addEventListener('click', () => zoomAt(vw/2, vh/2, 1.3));
+  document.getElementById('btn-zoom-out').addEventListener('click', () => zoomAt(vw/2, vh/2, 0.77));
+  document.getElementById('btn-fit').addEventListener('click', fitMap);
+  document.getElementById('mobile-zoom-in').addEventListener('click', () => zoomAt(vw/2, vh/2, 1.3));
+  document.getElementById('mobile-zoom-out').addEventListener('click', () => zoomAt(vw/2, vh/2, 0.77));
+  document.getElementById('mobile-zoom-reset').addEventListener('click', fitMap);
+  document.getElementById('btn-focus-hq').addEventListener('click', () => { cam.x = HQ_DEF.x; cam.y = HQ_DEF.y; cam.zoom = cam.targetZoom = 2.1; clampCam(); updateZoomLabel(); state.selected = { kind: 'hq', id: 'hq' }; renderInspector(); });
+  document.getElementById('insp-close').addEventListener('click', () => { state.selected = null; renderInspector(); });
+  document.getElementById('btn-airstrike').addEventListener('click', () => { if (state.cdAirstrike > 0) return; unlockAudio(); state.airstrikeMode = !state.airstrikeMode; canvas.classList.toggle('airstrike-mode', state.airstrikeMode); if (state.airstrikeMode) showToast('Tap the island to drop Air Strike!'); updateHUD(); });
+  document.getElementById('btn-overcharge').addEventListener('click', triggerOvercharge);
+  document.getElementById('btn-upgrade-all').addEventListener('click', () => {
+    let c = 0; for (const n of state.nodes) if (n.tower && n.tower.level === 1) { const uc = towerUpgradeCost(n.tower); if (state.gold >= uc) { state.gold -= uc; n.tower.level = 2; c++; } }
+    if (c > 0) { sfx('build'); showToast(`Upgraded ${c} tower${c>1?'s':''} to Lv.2!`); } else showToast('No affordable Lv.1 towers.');
+    updateHUD(); renderInspector();
+  });
+  document.getElementById('btn-dismiss-rotate').addEventListener('click', () => document.getElementById('rotate-prompt').classList.remove('enabled'));
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === ' ') { e.preventDefault(); document.getElementById('btn-pause').click(); }
+    if (e.key === '+' || e.key === '=') zoomAt(vw/2, vh/2, 1.2);
+    if (e.key === '-') zoomAt(vw/2, vh/2, 0.82);
+    if (e.key === 'Escape') { state.selected = null; state.airstrikeMode = false; canvas.classList.remove('airstrike-mode'); renderInspector(); updateHUD(); }
+    if (['1','2','3','4','5','6'].includes(e.key)) {
+      const idx = parseInt(e.key, 10) - 1;
+      if (TOWER_TYPES[idx]) {
+        state.selectedBrush = TOWER_TYPES[idx].id;
+        renderTowerDock();
+        if (tutorialStep === 1) { tutorialStep = 2; renderTutorial(); }
+      }
+    }
+  });
+
+  // Register Service Worker safely (works when hosted on HTTPS / GitHub Pages / Vercel)
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  let lastTs = performance.now(), hudAccum = 0;
+  function loop(ts) {
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+    cam.zoom += (cam.targetZoom - cam.zoom) * 0.22;
+    clampCam();
+    step(rawDt * state.speed); draw();
+    hudAccum += rawDt; if (hudAccum >= 0.15) { hudAccum = 0; updateHUD(); }
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('load', () => {
+    resize(); fitMap();
+    if (tryLoadSave()) showToast(`Resumed saved run — Wave ${state.wave}`);
+    renderTowerDock(); updateHUD(); renderTowerCodex(); renderBuildingCodex(); renderProfileSummary();
+    if (lifetimeStorageError) showToast('Player lifetime stats could not be read from this browser.');
+    checkFirstVisit();
+    if (!tutorialWasCompleted()) startTutorial();
+    restoreAuthSession().then(() => renderProfileSummary()).catch((error) => {
+      authSession = null; currentProfile = null;
+      try { localStorage.removeItem(AUTH_KEY); } catch {}
+      renderProfileSummary();
+      setProfileStatus(`Couldn't restore your sign-in session: ${error instanceof Error ? error.message : String(error)}`, true);
+    });
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
