@@ -252,17 +252,7 @@
   }
   .modal-card h2 { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
   .modal-card p { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
-  .gameover-account-prompt { display: grid; gap: 9px; margin-bottom: 16px; padding: 12px; border: 1px solid rgba(245,200,76,0.38); border-radius: 11px; background: rgba(245,200,76,0.07); text-align: left; }
-  #gameover-account-prompt[hidden] { display: none; }
-  .gameover-account-prompt h3 { font-size: 15px; }
-  .gameover-account-prompt p { margin: 0; color: #d3e1e9; font-size: 12px; }
-  .gameover-account-form { display: grid; gap: 8px; }
-  .gameover-account-form label { color: var(--muted); font-size: 10px; font-weight: 800; }
-  .gameover-account-form input { width: 100%; padding: 9px; margin-top: 4px; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; background: rgba(0,0,0,0.28); color: var(--text); font: inherit; font-size: 12px; }
-  .gameover-account-form .btn { padding: 9px; font-size: 12px; }
   .gameover-actions { display: flex; gap: 8px; }
-  #gameover-account-form[hidden], #gameover-account-success[hidden], #gameover-account-later[hidden], #gameover-actions[hidden] { display: none; }
-  #gameover-account-result { font-size: 11px; line-height: 1.45; }
 
   #home-screen {
     position: fixed; z-index: 80; top: max(104px, calc(env(safe-area-inset-top, 0px) + 96px)); left: 10px;
@@ -668,7 +658,7 @@
         <h2 style="font-size:18px;margin:0;">Enemy Roster (A–H) · Wave <span id="codex-wave">1</span></h2>
         <button class="insp-close" id="btn-codex-close">×</button>
       </div>
-      <p style="font-size:11px;margin-bottom:10px;">Count grows every wave. All HP jumps steeply every <strong>5 waves</strong> (×2.15). Only <strong>Very Fast (C)</strong> speeds up every <strong>20 waves</strong> (+18%). Drops: <strong>1G / 2G / 3G</strong>, Boss <strong>20G</strong>.</p>
+      <p style="font-size:11px;margin-bottom:10px;">Count grows every wave. All HP jumps steeply every <strong>5 waves</strong> (×2.15). Only <strong>Very Fast (C)</strong> speeds up every <strong>20 waves</strong> (+18%). Gold drops: <strong>1G / 2G / 3G</strong>, Boss <strong>20G</strong>. Material drops: Boss <strong>5</strong>; E/H enemies have a <strong>10%</strong> chance to drop 1.</p>
       <div id="codex-list" style="display:grid;gap:6px;"></div>
     </div>
   </div>
@@ -679,21 +669,6 @@
       <div style="font-size:11px;font-weight:800;color:var(--gold);letter-spacing:0.1em;margin-bottom:4px;">DEFEND POLO · TD BY RDN</div>
       <h2 id="modal-title">Power Plant Lost</h2>
       <p id="modal-text"></p>
-      <div id="gameover-account-prompt" class="gameover-account-prompt" hidden>
-        <h3 id="gameover-account-title">Save your run to the leaderboard</h3>
-        <p id="gameover-account-description">Create an account with a username and password to save this record.</p>
-        <form class="gameover-account-form" id="gameover-account-form">
-          <div><label for="gameover-account-username">Username</label><input id="gameover-account-username" name="username" autocomplete="username" required placeholder="Choose any username" spellcheck="false"></div>
-          <div><label for="gameover-account-password">Password</label><input id="gameover-account-password" name="password" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters"></div>
-          <button class="btn btn-primary" id="gameover-account-submit" type="submit">Create account</button>
-          <button class="profile-switch" id="gameover-account-mode-toggle" type="button">Already have an account? Sign in</button>
-          <div class="profile-status" id="gameover-account-status" aria-live="polite"></div>
-        </form>
-        <div id="gameover-account-success" hidden>
-          <p id="gameover-account-result" aria-live="polite"></p>
-        </div>
-        <button class="btn" id="gameover-account-later" type="button">Not now — play again</button>
-      </div>
       <div id="gameover-actions" class="gameover-actions">
         <button class="btn btn-cyan" id="btn-modal-share" style="flex:1;padding:11px;font-size:13px;">📤 Share Score</button>
         <button class="btn btn-primary" id="btn-modal-restart" style="flex:1;padding:11px;font-size:13px;">Play Again</button>
@@ -730,7 +705,7 @@
     x: 306, y: 678, gateX: 374, gateY: 608,
     maxLevels: Infinity,
     upgradeCost: (lv) => ({ gold: Math.round(180 * Math.pow(1.55, lv - 1)), mat: Math.round(35 * Math.pow(1.28, lv - 1)) }),
-    powerCap: (lv) => 24 + (lv - 1) * 30,
+    powerCap: (lv) => 50 + (lv - 1) * 30,
     maxHp: (lv) => 100 + (lv - 1) * 40
   };
 
@@ -815,15 +790,13 @@
   const LIFETIME_KEY = 'dp_lifetime_v1';
   const GAME_ACCOUNT_KEY = 'dp_game_account_v1';
   const LEGACY_AUTH_KEY = 'dp_supabase_session_v1';
-  const GAMEOVER_ACCOUNT_PROMPT_KEY = 'dp_first_gameover_account_prompt_v2';
   let hasSavedRun = false;
   let lifetimeStorageError = false;
   let lifetimeStorageWarningShown = false;
   let lifetime = loadLifetime();
   let gameAccount = null;
-  let gameOverSignupMode = true;
-  let gameOverAccountPromptShownThisSession = false;
   let signupMode = true;
+  let accountGatePending = false;
   let leaderboardRequest = 0;
   function loadLifetime() {
     try {
@@ -954,6 +927,10 @@
   function towerBuildCost(typeId) {
     return Math.max(10, Math.round(TOWER_MAP[typeId].cost * (1 - getMods().discount)));
   }
+  function canBuildTower(typeId) {
+    const mods = getMods();
+    return mods.powerUsed + TOWER_MAP[typeId].power <= mods.powerCap;
+  }
   function towerUpgradeCost(tower) {
     return Math.round(TOWER_MAP[tower.type].cost * (1.85 * tower.level + 0.75));
   }
@@ -1005,6 +982,16 @@
     cam.y = WORLD_H / 2 - ((safeTop - safeBottom) / 2) / cam.zoom;
     clampCam(); updateZoomLabel();
   }
+  function focusPowerPlant() {
+    cam.x = HQ_DEF.x; cam.y = HQ_DEF.y; cam.zoom = cam.targetZoom = 2.1;
+    clampCam(); updateZoomLabel();
+    state.selected = { kind: 'hq', id: 'hq' };
+    renderInspector();
+  }
+  function promptPowerPlantUpgrade() {
+    focusPowerPlant();
+    showToast('Not enough POWER. Upgrade the Power Plant HQ.');
+  }
   function clampCam() {
     const px = (vw / cam.zoom) * 0.35, py = (vh / cam.zoom) * 0.35;
     cam.x = Math.max(-px + 120, Math.min(WORLD_W + px - 120, cam.x));
@@ -1053,6 +1040,7 @@
   // === WAVE SPAWNER ===
   function startWave() {
     if (state.waveActive || state.gameOver) return;
+    if (!requirePlayerAccount()) return;
     unlockAudio();
     const w = state.wave;
     const activePaths = PATHS.filter(p => p.unlockWave <= w);
@@ -1091,6 +1079,7 @@
     });
   }
   function triggerAirstrike(wx, wy) {
+    if (!requirePlayerAccount()) return;
     const mods = getMods();
     state.cdAirstrike = Math.round(28 * mods.cdMult);
     state.airstrikeMode = false; canvas.classList.remove('airstrike-mode');
@@ -1105,6 +1094,7 @@
   }
   function triggerOvercharge() {
     if (state.cdOvercharge > 0 || state.gameOver) return;
+    if (!requirePlayerAccount()) return;
     unlockAudio();
     state.overchargeTimer = 8; state.cdOvercharge = Math.round(35 * getMods().cdMult);
     sfx('zap'); showToast('Power Plant Surge: +60% fire rate for 8s!'); updateHUD();
@@ -1116,8 +1106,8 @@
       recordEnemyDefeated(e.kind);
       const g = e.kind === 'BOSS' ? 20 : Math.max(1, Math.round(e.reward * mods.bounty));
       state.gold += g;
-      if (e.kind === 'BOSS') state.mat += 10;
-      else if ((e.kind === 'E' || e.kind === 'H') && Math.random() < 0.25) state.mat += 1;
+      if (e.kind === 'BOSS') state.mat += 5;
+      else if ((e.kind === 'E' || e.kind === 'H') && Math.random() < 0.10) state.mat += 1;
       spawnExplosion(e.x, e.y, e.color, e.kind === 'BOSS' ? 16 : 6);
       if (e.kind === 'BOSS' || Math.random() < 0.12) state.floatTexts.push({ x: e.x, y: e.y - 6, text: `+${g}G`, color: '#f5c84c', life: 0.7 });
     }
@@ -1177,7 +1167,6 @@
           renderPlaySummary();
           syncRunToSupabase().catch(reportLeaderboardError);
           document.getElementById('modal-text').textContent = `Power Plant breached on Wave ${state.wave} with ${mods.activeTowers}/300 towers built. Best record: Wave ${best.bestWave}.`;
-          prepareGameOverAccountPrompt();
           document.getElementById('modal').classList.add('open');
         }
       }
@@ -1489,6 +1478,8 @@
     for (const n of state.nodes) { const d = Math.hypot(w.x - n.x, w.y - n.y); if (d < bestD) { bestD = d; bestNode = n; } }
     if (bestNode) {
       if (!bestNode.tower && state.selectedBrush) {
+        if (!requirePlayerAccount()) return;
+        if (!canBuildTower(state.selectedBrush)) { promptPowerPlantUpgrade(); return; }
         const cost = towerBuildCost(state.selectedBrush);
         if (state.gold >= cost) {
           state.gold -= cost; bestNode.tower = { type: state.selectedBrush, level: 1, cd: 0, angle: 0 };
@@ -1562,6 +1553,7 @@
       const b = document.createElement('button'); b.className = 'btn btn-primary';
       b.textContent = `Upgrade (${next.gold}G + ${next.mat}🔩)`; b.disabled = state.gold < next.gold || state.mat < next.mat;
       b.addEventListener('click', () => {
+        if (!requirePlayerAccount()) return;
         if (state.gold < next.gold || state.mat < next.mat) return;
         state.gold -= next.gold; state.mat -= next.mat; state.hqLevel++;
         recordHQLevel(state.hqLevel); renderProfileSummary();
@@ -1573,13 +1565,14 @@
     if (state.selected.kind === 'landmark') {
       const lm = state.landmarks.find(x => x.id === state.selected.id); if (!lm) return;
       const gCost = Math.round(lm.goldCost * Math.pow(1.95, lm.level));
-      const mCost = Math.round(lm.matCost * (lm.level + 1) * 1.35);
+      const mCost = Math.round(lm.matCost * (lm.level + 1) * 2);
       badge.textContent = 'HEXAGON LANDMARK'; title.textContent = `${lm.icon} ${lm.name}`; desc.textContent = lm.desc;
       stats.innerHTML = `<div class="insp-stat"><div class="lbl">Status</div><div class="val" style="color:var(--gold)">${lm.level===0?'Unbuilt':`Lv.${lm.level} / 10`}</div></div><div class="insp-stat"><div class="lbl">Next Cost</div><div class="val" style="font-size:11px">${lm.level<10?`${gCost}G · ${mCost}🔩`:'MAX'}</div></div>`;
       if (lm.level < 10) {
         const b = document.createElement('button'); b.className = 'btn btn-primary';
         b.textContent = `${lm.level===0?'Build':'Upgrade'} (${gCost}G + ${mCost}🔩)`; b.disabled = state.gold < gCost || state.mat < mCost;
         b.addEventListener('click', () => {
+          if (!requirePlayerAccount()) return;
           if (state.gold < gCost || state.mat < mCost) return;
           state.gold -= gCost; state.mat -= mCost; lm.level++;
           sfx('build'); spawnExplosion(lm.x, lm.y, '#f5c84c', 12);
@@ -1594,12 +1587,15 @@
       const n = state.nodes[state.selected.id]; if (!n) return;
       badge.textContent = `ROAD NODE #${n.id + 1} / 300`;
       if (!n.tower) {
-        const t = TOWER_MAP[state.selectedBrush], cost = towerBuildCost(t.id);
+        const t = TOWER_MAP[state.selectedBrush], cost = towerBuildCost(t.id), hasPower = canBuildTower(t.id);
         iconEl.src = TOWER_ICON_SRC[t.id]; iconEl.style.display = 'block';
-        title.textContent = `Build ${t.name}`; desc.textContent = t.desc;
+        title.textContent = `Build ${t.name}`;
+        desc.textContent = hasPower ? t.desc : `${t.desc} Requires ${t.power}⚡ free capacity; upgrade the Power Plant HQ.`;
         const b = document.createElement('button'); b.className = 'btn btn-primary';
-        b.textContent = `Build (${cost}G)`; b.disabled = state.gold < cost;
+        b.textContent = `Build (${cost}G)`; b.disabled = state.gold < cost || !hasPower;
         b.addEventListener('click', () => {
+          if (!requirePlayerAccount()) return;
+          if (!canBuildTower(t.id)) { promptPowerPlantUpgrade(); return; }
           if (state.gold < cost) return;
           state.gold -= cost; n.tower = { type: t.id, level: 1, cd: 0, angle: 0 };
           sfx('build'); spawnExplosion(n.x, n.y, t.color, 6); updateHUD(); renderInspector(); advanceTutorialAfterPlacement();
@@ -1620,6 +1616,7 @@
           const u = document.createElement('button'); u.className = 'btn btn-primary';
           u.textContent = `Upgrade (${uc}G)`; u.disabled = state.gold < uc;
           u.addEventListener('click', () => {
+            if (!requirePlayerAccount()) return;
             if (state.gold < uc) return;
             state.gold -= uc; n.tower.level++; sfx('build'); spawnExplosion(n.x, n.y, def.color, 8); updateHUD(); renderInspector();
             if (tutorialStep === 3 && tutorialWaveStarted) completeTutorial();
@@ -1629,7 +1626,10 @@
         const sellVal = Math.round(TOWER_MAP[n.tower.type].cost * n.tower.level * 0.75);
         const s = document.createElement('button'); s.className = 'btn btn-danger';
         s.textContent = `Sell (+${sellVal}G)`;
-        s.addEventListener('click', () => { state.gold += sellVal; n.tower = null; updateHUD(); renderInspector(); });
+        s.addEventListener('click', () => {
+          if (!requirePlayerAccount()) return;
+          state.gold += sellVal; n.tower = null; updateHUD(); renderInspector();
+        });
         actions.appendChild(s);
       }
     }
@@ -1726,7 +1726,7 @@
     const hqTitle = document.createElement('h3');
     hqTitle.textContent = '⚡ Power Plant HQ · Unlimited levels';
     const hqText = document.createElement('p');
-    hqText.textContent = 'Power cap: 24 + 30 per level after Lv.1. HQ integrity: 100 + 40 per level after Lv.1. Upgrade cost at level L: round(180 × 1.55^(L−1))G + round(35 × 1.28^(L−1)) materials.';
+    hqText.textContent = 'Power cap: 50 + 30 per level after Lv.1. HQ integrity: 100 + 40 per level after Lv.1. Upgrade cost at level L: round(180 × 1.55^(L−1))G + round(35 × 1.28^(L−1)) materials.';
     hq.append(hqTitle, hqText);
     list.appendChild(hq);
     for (const landmark of LANDMARK_DEFS) {
@@ -2041,55 +2041,6 @@
     document.getElementById('home-screen').hidden = true;
   }
 
-  function shouldShowGameOverAccountPrompt() {
-    if (gameAccount || gameOverAccountPromptShownThisSession) return false;
-    try {
-      if (localStorage.getItem(GAMEOVER_ACCOUNT_PROMPT_KEY)) {
-        gameOverAccountPromptShownThisSession = true;
-        return false;
-      }
-      localStorage.setItem(GAMEOVER_ACCOUNT_PROMPT_KEY, '1');
-    } catch (error) {
-      console.warn('Could not save the first-game-over account prompt state:', error);
-    }
-    gameOverAccountPromptShownThisSession = true;
-    return true;
-  }
-
-  function prepareGameOverAccountPrompt() {
-    const shouldPrompt = shouldShowGameOverAccountPrompt();
-    document.getElementById('gameover-account-prompt').hidden = !shouldPrompt;
-    document.getElementById('gameover-account-later').hidden = !shouldPrompt;
-    document.getElementById('gameover-actions').hidden = shouldPrompt;
-    if (!shouldPrompt) return;
-    gameOverSignupMode = true;
-    document.getElementById('gameover-account-form').reset();
-    document.getElementById('gameover-account-form').hidden = false;
-    document.getElementById('gameover-account-success').hidden = true;
-    setGameOverAccountStatus('');
-    renderGameOverAccountForm();
-  }
-
-  function renderGameOverAccountForm() {
-    document.getElementById('gameover-account-title').textContent = gameOverSignupMode
-      ? 'Save your run to the leaderboard'
-      : 'Sign in to save this run';
-    document.getElementById('gameover-account-description').textContent = gameOverSignupMode
-      ? 'Create an account with a username and password. Your run will be submitted automatically.'
-      : 'Sign in with your username and password to submit this run.';
-    document.getElementById('gameover-account-password').autocomplete = gameOverSignupMode ? 'new-password' : 'current-password';
-    document.getElementById('gameover-account-submit').textContent = gameOverSignupMode ? 'Create account' : 'Sign in';
-    document.getElementById('gameover-account-mode-toggle').textContent = gameOverSignupMode
-      ? 'Already have an account? Sign in'
-      : 'New player? Create an account';
-  }
-
-  function setGameOverAccountStatus(message, isError = false) {
-    const status = document.getElementById('gameover-account-status');
-    status.textContent = message;
-    status.style.color = isError ? 'var(--red)' : 'var(--muted)';
-  }
-
   function openProfileAuthPanel(createAccount) {
     if (gameAccount) return;
     signupMode = createAccount;
@@ -2099,47 +2050,21 @@
     document.getElementById('profile-username').focus({ preventScroll: true });
   }
 
+  function requirePlayerAccount() {
+    if (gameAccount) return true;
+    accountGatePending = true;
+    state.autoNext = false;
+    updateHUD();
+    openProfileAuthPanel(true);
+    showToast('Create an account or sign in before playing.');
+    return false;
+  }
+
   function restartGameAfterGameOver() {
     clearSave();
     initState();
     document.getElementById('modal').classList.remove('open');
     renderTowerDock(); renderInspector(); updateHUD(); renderProfileSummary(); fitMap();
-  }
-
-  async function submitGameOverAccountAuth(event) {
-    event.preventDefault();
-    const username = document.getElementById('gameover-account-username').value;
-    const password = document.getElementById('gameover-account-password').value;
-    const submit = document.getElementById('gameover-account-submit');
-    submit.disabled = true;
-    setGameOverAccountStatus(gameOverSignupMode ? 'Creating account…' : 'Signing in…');
-    try {
-      const account = gameOverSignupMode
-        ? await registerPlayer(username, password)
-        : await loginPlayer(username, password);
-      persistGameAccount(account);
-      renderProfileSummary();
-
-      let resultMessage = `${gameOverSignupMode ? 'Account created' : 'Signed in'} as ${account.username}. Your run has been submitted to the leaderboard.`;
-      let syncFailed = false;
-      try {
-        await syncRunToSupabase();
-      } catch (error) {
-        syncFailed = true;
-        resultMessage = `Account ready, but your run could not be uploaded: ${error instanceof Error ? error.message : String(error)}`;
-      }
-      document.getElementById('gameover-account-form').hidden = true;
-      document.getElementById('gameover-account-success').hidden = false;
-      document.getElementById('gameover-account-later').hidden = true;
-      document.getElementById('gameover-actions').hidden = false;
-      const result = document.getElementById('gameover-account-result');
-      result.textContent = resultMessage;
-      result.style.color = syncFailed ? 'var(--red)' : 'var(--cyan)';
-    } catch (error) {
-      setGameOverAccountStatus(error instanceof Error ? error.message : String(error), true);
-    } finally {
-      submit.disabled = false;
-    }
   }
 
   async function submitProfileAuth(event) {
@@ -2156,6 +2081,11 @@
       persistGameAccount(user);
       renderProfileSummary();
       setSessionStatus(`Signed in as ${user.username}.`);
+      if (accountGatePending) {
+        accountGatePending = false;
+        closeHomeScreen();
+        if (!tutorialWasCompleted()) startTutorial();
+      }
       syncRunToSupabase().catch(reportLeaderboardError);
       if (document.getElementById('home-panel-leaderboard').classList.contains('active')) loadLeaderboard();
     } catch (error) {
@@ -2305,14 +2235,20 @@
 
   function checkFirstVisit() {
     try {
-      if (!localStorage.getItem('dp_welcomed')) {
+      if (!localStorage.getItem('dp_welcomed') || !gameAccount) {
         document.getElementById('welcome-modal').hidden = false;
       }
-    } catch (e) {}
+    } catch {
+      document.getElementById('welcome-modal').hidden = false;
+    }
   }
   document.getElementById('welcome-play-btn').addEventListener('click', () => {
     try { localStorage.setItem('dp_welcomed', '1'); } catch (e) {}
     document.getElementById('welcome-modal').hidden = true;
+    if (!gameAccount) {
+      accountGatePending = true;
+      openProfileAuthPanel(true);
+    }
   });
   document.getElementById('home-tutorial-btn').addEventListener('click', () => {
     closeHomeScreen();
@@ -2322,6 +2258,7 @@
   document.getElementById('tutorial-skip-btn').addEventListener('click', completeTutorial);
   document.getElementById('btn-enter-island').addEventListener('click', closeHomeScreen);
   document.getElementById('home-play-btn').addEventListener('click', () => {
+    if (!requirePlayerAccount()) return;
     if (state.gameOver) {
       clearSave();
       initState();
@@ -2337,14 +2274,6 @@
   document.getElementById('leaderboard-refresh').addEventListener('click', loadLeaderboard);
   document.getElementById('leaderboard-create-account').addEventListener('click', () => openProfileAuthPanel(true));
   document.getElementById('leaderboard-sign-in').addEventListener('click', () => openProfileAuthPanel(false));
-  document.getElementById('gameover-account-form').addEventListener('submit', submitGameOverAccountAuth);
-  document.getElementById('gameover-account-mode-toggle').addEventListener('click', () => {
-    gameOverSignupMode = !gameOverSignupMode;
-    document.getElementById('gameover-account-form').reset();
-    setGameOverAccountStatus('');
-    renderGameOverAccountForm();
-  });
-  document.getElementById('gameover-account-later').addEventListener('click', restartGameAfterGameOver);
   document.getElementById('profile-auth-form').addEventListener('submit', submitProfileAuth);
   document.getElementById('profile-mode-toggle').addEventListener('click', () => {
     signupMode = !signupMode;
@@ -2355,6 +2284,7 @@
   document.getElementById('profile-sign-out').addEventListener('click', signOutProfile);
   document.getElementById('btn-wave').addEventListener('click', startWave);
   document.getElementById('btn-auto').addEventListener('click', () => {
+    if (!requirePlayerAccount()) return;
     state.autoNext = !state.autoNext; state.autoTimer = 0;
     showToast(state.autoNext ? 'Auto-Next Wave ON' : 'Auto-Next Wave OFF'); updateHUD();
   });
@@ -2376,11 +2306,12 @@
   document.getElementById('mobile-zoom-in').addEventListener('click', () => zoomAt(vw/2, vh/2, 1.3));
   document.getElementById('mobile-zoom-out').addEventListener('click', () => zoomAt(vw/2, vh/2, 0.77));
   document.getElementById('mobile-zoom-reset').addEventListener('click', fitMap);
-  document.getElementById('btn-focus-hq').addEventListener('click', () => { cam.x = HQ_DEF.x; cam.y = HQ_DEF.y; cam.zoom = cam.targetZoom = 2.1; clampCam(); updateZoomLabel(); state.selected = { kind: 'hq', id: 'hq' }; renderInspector(); });
+  document.getElementById('btn-focus-hq').addEventListener('click', focusPowerPlant);
   document.getElementById('insp-close').addEventListener('click', () => { state.selected = null; renderInspector(); });
-  document.getElementById('btn-airstrike').addEventListener('click', () => { if (state.cdAirstrike > 0) return; unlockAudio(); state.airstrikeMode = !state.airstrikeMode; canvas.classList.toggle('airstrike-mode', state.airstrikeMode); if (state.airstrikeMode) showToast('Tap the island to drop Air Strike!'); updateHUD(); });
+  document.getElementById('btn-airstrike').addEventListener('click', () => { if (state.cdAirstrike > 0 || !requirePlayerAccount()) return; unlockAudio(); state.airstrikeMode = !state.airstrikeMode; canvas.classList.toggle('airstrike-mode', state.airstrikeMode); if (state.airstrikeMode) showToast('Tap the island to drop Air Strike!'); updateHUD(); });
   document.getElementById('btn-overcharge').addEventListener('click', triggerOvercharge);
   document.getElementById('btn-upgrade-all').addEventListener('click', () => {
+    if (!requirePlayerAccount()) return;
     let c = 0; for (const n of state.nodes) if (n.tower && n.tower.level === 1) { const uc = towerUpgradeCost(n.tower); if (state.gold >= uc) { state.gold -= uc; n.tower.level = 2; c++; } }
     if (c > 0) { sfx('build'); showToast(`Upgraded ${c} tower${c>1?'s':''} to Lv.2!`); } else showToast('No affordable Lv.1 towers.');
     updateHUD(); renderInspector();
@@ -2422,7 +2353,7 @@
     restoreGameAccount(); renderProfileSummary();
     if (lifetimeStorageError) showToast('Player lifetime stats could not be read from this browser.');
     checkFirstVisit();
-    if (!tutorialWasCompleted()) startTutorial();
+    if (gameAccount && !tutorialWasCompleted()) startTutorial();
     requestAnimationFrame(loop);
   });
 })();
