@@ -254,7 +254,7 @@
   .modal-card p { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
 
   #home-screen {
-    position: fixed; z-index: 25; top: max(104px, calc(env(safe-area-inset-top, 0px) + 96px)); left: 10px;
+    position: fixed; z-index: 80; top: max(104px, calc(env(safe-area-inset-top, 0px) + 96px)); left: 10px;
     display: flex; flex-direction: column; width: min(560px, calc(100vw - 20px));
     max-height: calc(100dvh - 116px); pointer-events: none;
   }
@@ -304,6 +304,10 @@
   .home-table th { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; }
   .home-table td:first-child { color: var(--gold); font-weight: 900; }
   .leaderboard-personal { margin-top: 12px; padding: 11px 12px; border: 1px solid rgba(56,232,255,0.38); border-radius: 10px; background: rgba(56,232,255,0.07); font-size: 11px; }
+  .leaderboard-auth-cta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 11px 12px; border: 1px solid rgba(245,200,76,0.34); border-radius: 10px; background: rgba(245,200,76,0.06); }
+  #leaderboard-auth-cta[hidden] { display: none; }
+  .leaderboard-auth-cta p { color: #d3e1e9; font-size: 11px; line-height: 1.45; }
+  .leaderboard-auth-actions { display: flex; flex-shrink: 0; gap: 6px; }
   .home-message { color: var(--muted); font-size: 12px; line-height: 1.5; padding: 12px 0; }
   .profile-layout { display: grid; grid-template-columns: minmax(260px, 0.85fr) minmax(300px, 1.15fr); gap: 14px; }
   .profile-form { display: grid; gap: 9px; }
@@ -422,6 +426,9 @@
     .home-lead { margin-bottom: 12px; }
     .home-record { min-width: 125px; padding: 10px; }
     .profile-layout { grid-template-columns: 1fr; }
+    .leaderboard-auth-cta { align-items: stretch; flex-direction: column; }
+    .leaderboard-auth-actions { width: 100%; }
+    .leaderboard-auth-actions .btn { flex: 1; }
     #tutorial-card { top: calc(env(safe-area-inset-top, 0px) + 122px); width: calc(100vw - 18px); }
     #toast { top: calc(env(safe-area-inset-top, 0px) + 112px); max-width: calc(100vw - 24px); text-align: center; }
   }
@@ -527,8 +534,8 @@
     <h2 class="tutorial-title" id="tutorial-title">Choose a tower</h2>
     <p class="tutorial-copy" id="tutorial-copy"></p>
     <div class="tutorial-actions">
+      <button class="btn btn-primary" id="tutorial-next-btn" type="button">Next</button>
       <button class="btn" id="tutorial-skip-btn">Skip tutorial</button>
-      <button class="btn btn-primary" id="tutorial-finish-btn" hidden>Finish tutorial</button>
     </div>
   </aside>
 
@@ -578,6 +585,13 @@
           </table>
         </div>
         <div class="leaderboard-personal" id="leaderboard-personal">Sign in to see your personal rank.</div>
+        <div class="leaderboard-auth-cta" id="leaderboard-auth-cta">
+          <p>Save your run and earn a rank with a username and password.</p>
+          <div class="leaderboard-auth-actions">
+            <button class="btn btn-primary" id="leaderboard-create-account" type="button">Create account</button>
+            <button class="btn" id="leaderboard-sign-in" type="button">Sign in</button>
+          </div>
+        </div>
       </section>
       <section class="home-content" role="tabpanel" id="home-panel-profile" aria-labelledby="home-tab-profile">
         <h2>Profile &amp; Medals</h2>
@@ -588,10 +602,10 @@
               <h3 id="profile-auth-title">Sign in to your commander profile</h3>
               <p class="home-lead" id="profile-auth-description">Create an account to appear on the global leaderboard.</p>
               <form class="profile-form" id="profile-auth-form">
-                <div id="profile-callsign-field"><label for="profile-callsign">Codename</label><input id="profile-callsign" name="codename" minlength="3" maxlength="20" pattern="[A-Za-z0-9_ ]{3,20}" autocomplete="username" required placeholder="IslandCommander"></div>
+                <div id="profile-username-field"><label for="profile-username">Username</label><input id="profile-username" name="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_ ]{3,20}" autocomplete="username" required placeholder="IslandCommander"></div>
                 <div><label for="profile-password">Password</label><input id="profile-password" name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></div>
                 <button class="btn btn-primary" id="profile-submit" type="submit">Create account</button>
-                <small class="profile-status">Remember your codename &amp; password — no email needed!</small>
+                <small class="profile-status">Remember your username &amp; password — no email needed!</small>
                 <button class="profile-switch" type="button" id="profile-mode-toggle">Already registered? Sign in</button>
                 <div class="profile-status" id="profile-auth-status" aria-live="polite"></div>
               </form>
@@ -694,7 +708,7 @@
     { id: 'w_resort', name: 'Balete Beach Resort', icon: '🌴', x: 257, y: 297, desc: 'Tourist boom: +160G/wave per level (up to Lv.10).', role: 'gold', baseVal: 160, goldCost: 60, matCost: 15 },
     { id: 'w_clinic', name: 'Coastal Clinic', icon: '🏥', x: 259, y: 376, desc: 'Repairs Power Plant HQ HP after every wave (+25/level).', role: 'heal', baseVal: 25, goldCost: 65, matCost: 18 },
     { id: 'c_market', name: 'Sitio Market Plaza', icon: '🏪', x: 596, y: 412, desc: 'Trade hub: +120G/wave & lowers tower costs (-6%/level).', role: 'market', baseVal: 120, goldCost: 65, matCost: 18 },
-    { id: 's_plaza', name: 'Ibabang Polo Plaza', icon: '🏛', x: 530, y: 516, desc: 'Generates scarce Materials (+30🔩/wave per level).', role: 'mat', baseVal: 30, goldCost: 70, matCost: 20 },
+    { id: 's_plaza', name: 'Ibabang Polo Plaza', icon: '🏛', x: 530, y: 503, desc: 'Generates scarce Materials (+30🔩/wave per level).', role: 'mat', baseVal: 30, goldCost: 70, matCost: 20 },
     { id: 'sw_sandbar', name: 'Bilaran Sandbar Post', icon: '⚓', x: 204, y: 568, desc: 'Boosts enemy kill Gold bounties (+60%/level).', role: 'bounty', baseVal: 0.60, goldCost: 65, matCost: 18 },
     { id: 'bay_port', name: 'Horseshoe Bay Port', icon: '🚢', x: 730, y: 562, desc: 'Generates +36🔩/wave & cuts Skill cooldowns (-8%/lv).', role: 'port', baseVal: 36, goldCost: 85, matCost: 26 }
   ];
@@ -928,7 +942,7 @@
   // === CAMERA ===
   const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
   const miniCanvas = document.getElementById('minimap'), miniCtx = miniCanvas.getContext('2d');
-  const cam = { x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1, targetZoom: 1, minZoom: 0.75, maxZoom: 2.4 };
+  const cam = { x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1, targetZoom: 1, minZoom: 0.25, maxZoom: 4.5 };
   let vw = 1, vh = 1, dpr = 1;
   const mapImg = new Image(); let mapReady = false;
   mapImg.onload = () => { mapReady = true; fitMap(); };
@@ -1713,18 +1727,19 @@
     document.getElementById('profile-hq-level').textContent = lifetime.highestHQLevel.toLocaleString();
     document.getElementById('profile-auth-view').hidden = Boolean(authSession);
     document.getElementById('profile-signed-in').hidden = !authSession;
-    document.getElementById('profile-callsign').required = true;
+    document.getElementById('profile-username').required = true;
+    document.getElementById('leaderboard-auth-cta').hidden = Boolean(authSession);
     document.getElementById('profile-password').autocomplete = signupMode ? 'new-password' : 'current-password';
-    document.getElementById('profile-auth-title').textContent = signupMode ? 'Register your codename' : 'Sign in with your codename';
+    document.getElementById('profile-auth-title').textContent = signupMode ? 'Create your username' : 'Sign in with your username';
     document.getElementById('profile-auth-description').textContent = signupMode
-      ? 'Create a player account using only a codename and password.'
+      ? 'Create a player account using only a username and password.'
       : 'Sign in to sync your best run and view your global rank.';
     document.getElementById('profile-submit').textContent = signupMode ? 'Create account' : 'Sign in';
     document.getElementById('profile-mode-toggle').textContent = signupMode ? 'Already registered? Sign in' : 'New commander? Create an account';
     if (authSession) {
       const name = currentProfile?.display_name || authSession.user?.user_metadata?.display_name || 'Commander';
       document.getElementById('profile-player-name').textContent = name;
-      document.getElementById('profile-player-login').textContent = 'Signed in with your codename. Keep your password safe; there is no email reset.';
+      document.getElementById('profile-player-login').textContent = 'Signed in with your username. Keep your password safe; there is no email reset.';
     }
     renderMedals();
     renderPlaySummary();
@@ -1773,15 +1788,15 @@
     return { data, count };
   }
 
-  function codenameToEmail(codename) {
-    const clean = codename.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  function usernameToEmail(username) {
+    const clean = username.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
     return `${clean}@player.defendpolo.local`;
   }
 
-  function validateCodename(codename) {
-    const trimmed = codename.trim();
+  function validateUsername(username) {
+    const trimmed = username.trim();
     if (trimmed.length < 3 || trimmed.length > 20) {
-      return 'Codename must be 3–20 characters.';
+      return 'Username must be 3–20 characters.';
     }
     if (!/^[a-zA-Z0-9_ ]+$/.test(trimmed)) {
       return 'Use only letters, numbers, spaces, or underscores.';
@@ -1789,25 +1804,25 @@
     return null;
   }
 
-  async function registerPlayer(codename, password) {
-    const validationError = validateCodename(codename);
+  async function registerPlayer(username, password) {
+    const validationError = validateUsername(username);
     if (validationError) throw new Error(validationError);
     if (password.length < 6) throw new Error('Password must be at least 6 characters.');
-    const displayName = codename.trim();
+    const displayName = username.trim();
     let data;
     try {
       ({ data } = await supabaseRequest('auth/v1/signup', {
         method: 'POST',
         token: null,
         body: {
-          email: codenameToEmail(displayName),
+          email: usernameToEmail(displayName),
           password,
           data: { display_name: displayName }
         }
       }));
     } catch (error) {
       if (error instanceof Error && error.message.toLowerCase().includes('already')) {
-        throw new Error('Codename is already taken. Try logging in instead.');
+        throw new Error('Username is already taken. Try signing in instead.');
       }
       throw error;
     }
@@ -1825,7 +1840,7 @@
     } catch (error) {
       const message = error instanceof Error ? error.message.toLowerCase() : '';
       if (message.includes('idx_profiles_display_name_ci') || message.includes('duplicate key')) {
-        throw new Error('Codename is already taken. Choose a different codename.');
+        throw new Error('Username is already taken. Choose a different username.');
       }
       throw error;
     }
@@ -1834,19 +1849,19 @@
     return data.user;
   }
 
-  async function loginPlayer(codename, password) {
-    const validationError = validateCodename(codename);
+  async function loginPlayer(username, password) {
+    const validationError = validateUsername(username);
     if (validationError) throw new Error(validationError);
     let data;
     try {
       ({ data } = await supabaseRequest('auth/v1/token?grant_type=password', {
         method: 'POST',
         token: null,
-        body: { email: codenameToEmail(codename), password }
+        body: { email: usernameToEmail(username), password }
       }));
     } catch (error) {
       if (error?.status === 400 || error?.status === 401 || error?.status === 422) {
-        throw new Error('Wrong codename or password.');
+        throw new Error('Wrong username or password.');
       }
       throw error;
     }
@@ -2039,19 +2054,28 @@
     document.getElementById('home-screen').hidden = true;
   }
 
+  function openProfileAuthPanel(createAccount) {
+    if (authSession) return;
+    signupMode = createAccount;
+    document.getElementById('profile-auth-form').reset();
+    setProfileStatus('');
+    showHomeTab('profile');
+    document.getElementById('profile-username').focus({ preventScroll: true });
+  }
+
   async function submitProfileAuth(event) {
     event.preventDefault();
     const password = document.getElementById('profile-password').value;
-    const codename = document.getElementById('profile-callsign').value;
+    const username = document.getElementById('profile-username').value;
     const submit = document.getElementById('profile-submit');
     submit.disabled = true;
-    setProfileStatus(signupMode ? 'Registering codename…' : 'Signing in…');
+    setProfileStatus(signupMode ? 'Creating username…' : 'Signing in…');
     try {
       const user = signupMode
-        ? await registerPlayer(codename, password)
-        : await loginPlayer(codename, password);
+        ? await registerPlayer(username, password)
+        : await loginPlayer(username, password);
       renderProfileSummary();
-      setSessionStatus(`Signed in as ${currentProfile?.display_name || user.user_metadata?.display_name || codename.trim()}.`);
+      setSessionStatus(`Signed in as ${currentProfile?.display_name || user.user_metadata?.display_name || username.trim()}.`);
       syncRunToSupabase().catch(reportLeaderboardError);
       if (document.getElementById('home-panel-leaderboard').classList.contains('active')) loadLeaderboard();
     } catch (error) {
@@ -2132,7 +2156,6 @@
     const progress = document.getElementById('tutorial-progress');
     const title = document.getElementById('tutorial-title');
     const copy = document.getElementById('tutorial-copy');
-    const finish = document.getElementById('tutorial-finish-btn');
     for (const id of ['bottom-bar', 'btn-wave', 'pill-gold', 'inspector']) {
       document.getElementById(id).classList.remove('tutorial-highlight');
     }
@@ -2143,7 +2166,6 @@
     if (tutorialStep === 0) return;
 
     progress.textContent = `Step ${tutorialStep} of 3`;
-    finish.hidden = !(tutorialStep === 3 && tutorialWaveStarted);
     if (tutorialStep === 1) {
       title.textContent = 'Choose a tower';
       copy.textContent = 'Select any tower in the highlighted dock. Its gold cost and power use are shown on the card.';
@@ -2181,6 +2203,17 @@
     renderTutorial();
   }
 
+  function advanceTutorialManually() {
+    if (tutorialStep < 3) {
+      tutorialStep++;
+      renderTutorial();
+    } else if (!tutorialWaveStarted) {
+      startWave();
+    } else {
+      completeTutorial();
+    }
+  }
+
   function completeTutorial() {
     tutorialStep = 0;
     tutorialWaveStarted = false;
@@ -2209,8 +2242,8 @@
     closeHomeScreen();
     startTutorial();
   });
+  document.getElementById('tutorial-next-btn').addEventListener('click', advanceTutorialManually);
   document.getElementById('tutorial-skip-btn').addEventListener('click', completeTutorial);
-  document.getElementById('tutorial-finish-btn').addEventListener('click', completeTutorial);
   document.getElementById('btn-enter-island').addEventListener('click', closeHomeScreen);
   document.getElementById('home-play-btn').addEventListener('click', () => {
     if (state.gameOver) {
@@ -2226,6 +2259,8 @@
     tab.addEventListener('click', () => showHomeTab(tab.id.replace('home-tab-', '')));
   }
   document.getElementById('leaderboard-refresh').addEventListener('click', loadLeaderboard);
+  document.getElementById('leaderboard-create-account').addEventListener('click', () => openProfileAuthPanel(true));
+  document.getElementById('leaderboard-sign-in').addEventListener('click', () => openProfileAuthPanel(false));
   document.getElementById('profile-auth-form').addEventListener('submit', submitProfileAuth);
   document.getElementById('profile-mode-toggle').addEventListener('click', () => {
     signupMode = !signupMode;

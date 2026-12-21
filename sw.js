@@ -1,4 +1,4 @@
-const CACHE = 'defend-polo-v7';
+const CACHE = 'defend-polo-v10';
 const ASSETS = [
   './',
   './index.html',
