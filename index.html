@@ -301,6 +301,7 @@
   .home-table-wrap { overflow-x: auto; }
   .home-table { border-collapse: collapse; width: 100%; min-width: 570px; font-size: 11px; }
   .home-table th, .home-table td { text-align: left; padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.09); }
+  .home-table td { overflow-wrap: anywhere; }
   .home-table th { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; }
   .home-table td:first-child { color: var(--gold); font-weight: 900; }
   .leaderboard-personal { margin-top: 12px; padding: 11px 12px; border: 1px solid rgba(56,232,255,0.38); border-radius: 10px; background: rgba(56,232,255,0.07); font-size: 11px; }
@@ -315,6 +316,7 @@
   .profile-form input { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; background: rgba(0,0,0,0.28); color: var(--text); font: inherit; font-size: 12px; }
   .profile-switch { background: none; color: var(--cyan); border: 0; font-size: 11px; cursor: pointer; text-align: left; }
   .profile-status { min-height: 16px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+  #profile-player-name { overflow-wrap: anywhere; }
   .medal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
   .medal-card { padding: 10px; border: 1px solid rgba(255,255,255,0.12); border-radius: 9px; background: rgba(255,255,255,0.035); }
   .medal-card.unlocked { border-color: rgba(245,200,76,0.48); background: rgba(245,200,76,0.08); }
@@ -413,10 +415,17 @@
       width: 84px; height: 64px; padding: 3px; border-radius: 9px;
     }
     #inspector {
-      left: 4px; right: 4px; top: auto; bottom: calc(max(5px, env(safe-area-inset-bottom, 0px)) + 108px);
-      width: auto; max-height: 34dvh; padding: 9px; gap: 6px; overflow-y: auto;
-      border-radius: 12px;
+      left: auto; right: 6px; top: auto; bottom: calc(max(5px, env(safe-area-inset-bottom, 0px)) + 108px);
+      width: min(270px, calc(100vw - 16px)); max-height: 28dvh; padding: 7px; gap: 4px; overflow-y: auto;
+      border-radius: 11px;
     }
+    .insp-icon { width: 30px; height: 30px; }
+    .insp-title { font-size: 13px; }
+    .insp-desc { font-size: 10px; }
+    .insp-stat { padding: 4px 6px; }
+    .insp-stat .val { font-size: 12px; }
+    .insp-actions { gap: 4px; }
+    .insp-actions .btn { padding: 7px 5px; font-size: 10px; }
     #home-screen {
       top: calc(env(safe-area-inset-top, 0px) + 116px); left: 5px;
       width: calc(100vw - 10px); max-height: calc(100dvh - 230px);
@@ -602,7 +611,7 @@
               <h3 id="profile-auth-title">Sign in to your commander profile</h3>
               <p class="home-lead" id="profile-auth-description">Create an account to appear on the global leaderboard.</p>
               <form class="profile-form" id="profile-auth-form">
-                <div id="profile-username-field"><label for="profile-username">Username</label><input id="profile-username" name="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_ ]{3,20}" autocomplete="username" required placeholder="IslandCommander"></div>
+                <div id="profile-username-field"><label for="profile-username">Username</label><input id="profile-username" name="username" autocomplete="username" required placeholder="Choose any username" spellcheck="false"></div>
                 <div><label for="profile-password">Password</label><input id="profile-password" name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></div>
                 <button class="btn btn-primary" id="profile-submit" type="submit">Create account</button>
                 <small class="profile-status">Remember your username &amp; password — no email needed!</small>
@@ -707,8 +716,8 @@
     { id: 'ne_ridge', name: 'East Radar Ridge', icon: '📡', x: 752, y: 248, desc: 'Synchronizes targeting: boosts global Fire Rate (+12%/level).', role: 'rate', baseVal: 0.12, goldCost: 80, matCost: 22 },
     { id: 'w_resort', name: 'Balete Beach Resort', icon: '🌴', x: 257, y: 297, desc: 'Tourist boom: +160G/wave per level (up to Lv.10).', role: 'gold', baseVal: 160, goldCost: 60, matCost: 15 },
     { id: 'w_clinic', name: 'Coastal Clinic', icon: '🏥', x: 259, y: 376, desc: 'Repairs Power Plant HQ HP after every wave (+25/level).', role: 'heal', baseVal: 25, goldCost: 65, matCost: 18 },
-    { id: 'c_market', name: 'Sitio Market Plaza', icon: '🏪', x: 596, y: 412, desc: 'Trade hub: +120G/wave & lowers tower costs (-6%/level).', role: 'market', baseVal: 120, goldCost: 65, matCost: 18 },
-    { id: 's_plaza', name: 'Ibabang Polo Plaza', icon: '🏛', x: 530, y: 503, desc: 'Generates scarce Materials (+30🔩/wave per level).', role: 'mat', baseVal: 30, goldCost: 70, matCost: 20 },
+    { id: 'c_market', name: 'Sitio Market Plaza', icon: '🏪', x: 596, y: 398, desc: 'Trade hub: +120G/wave & lowers tower costs (-6%/level).', role: 'market', baseVal: 120, goldCost: 65, matCost: 18 },
+    { id: 's_plaza', name: 'Ibabang Polo Plaza', icon: '🏛', x: 530, y: 513, desc: 'Generates scarce Materials (+30🔩/wave per level).', role: 'mat', baseVal: 30, goldCost: 70, matCost: 20 },
     { id: 'sw_sandbar', name: 'Bilaran Sandbar Post', icon: '⚓', x: 204, y: 568, desc: 'Boosts enemy kill Gold bounties (+60%/level).', role: 'bounty', baseVal: 0.60, goldCost: 65, matCost: 18 },
     { id: 'bay_port', name: 'Horseshoe Bay Port', icon: '🚢', x: 730, y: 562, desc: 'Generates +36🔩/wave & cuts Skill cooldowns (-8%/lv).', role: 'port', baseVal: 36, goldCost: 85, matCost: 26 }
   ];
@@ -973,11 +982,12 @@
     cam.y = Math.max(-py + 120 - 68 / cam.zoom, Math.min(WORLD_H + py - 120 + 128 / cam.zoom, cam.y));
   }
   function screenToWorld(sx, sy) { return { x: (sx - vw / 2) / cam.zoom + cam.x, y: (sy - vh / 2) / cam.zoom + cam.y }; }
-  function zoomAt(sx, sy, f) {
+  function zoomAt(sx, sy, f, nextX = sx, nextY = sy) {
     const b = screenToWorld(sx, sy);
-    cam.targetZoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.targetZoom * f));
-    cam.x = b.x - (sx - vw / 2) / cam.targetZoom;
-    cam.y = b.y - (sy - vh / 2) / cam.targetZoom;
+    cam.zoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * f));
+    cam.targetZoom = cam.zoom;
+    cam.x = b.x - (nextX - vw / 2) / cam.zoom;
+    cam.y = b.y - (nextY - vh / 2) / cam.zoom;
     clampCam(); updateZoomLabel();
   }
   function updateZoomLabel() { document.getElementById('zoom-readout').textContent = Math.round(cam.targetZoom * 100) + '%'; }
@@ -1392,24 +1402,28 @@
 
   // === INPUT ===
   let dragging = false, hasPanned = false, startX = 0, startY = 0, lastX = 0, lastY = 0;
-  const pointers = new Map(); let lastPinchDist = null;
+  const pointers = new Map(); let lastPinchDist = null, lastPinchCenter = null;
   canvas.addEventListener('pointerdown', (e) => {
     unlockAudio(); canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) { dragging = true; hasPanned = false; startX = lastX = e.clientX; startY = lastY = e.clientY; }
-    else if (pointers.size === 2) { const [a,b] = Array.from(pointers.values()); lastPinchDist = Math.hypot(a.x-b.x, a.y-b.y); dragging = false; }
+    else if (pointers.size === 2) {
+      const [a,b] = Array.from(pointers.values());
+      lastPinchDist = Math.hypot(a.x-b.x, a.y-b.y);
+      lastPinchCenter = { x: (a.x+b.x)/2, y: (a.y+b.y)/2 };
+      dragging = false; hasPanned = true;
+    }
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
       const [a,b] = Array.from(pointers.values()); const dist = Math.hypot(a.x-b.x, a.y-b.y);
-      if (lastPinchDist && dist > 0) {
-        const pinchRatio = dist / lastPinchDist;
-        const damped = Math.pow(pinchRatio, 0.7);
-        zoomAt((a.x+b.x)/2, (a.y+b.y)/2, damped);
+      const center = { x: (a.x+b.x)/2, y: (a.y+b.y)/2 };
+      if (lastPinchDist && lastPinchCenter && dist > 0) {
+        zoomAt(lastPinchCenter.x, lastPinchCenter.y, dist / lastPinchDist, center.x, center.y);
       }
-      lastPinchDist = dist; return;
+      lastPinchDist = dist; lastPinchCenter = center; return;
     }
     if (!dragging) return;
     if (!hasPanned && Math.hypot(e.clientX - startX, e.clientY - startY) < 8) return;
@@ -1420,7 +1434,12 @@
   canvas.addEventListener('pointerup', (e) => {
     const wasClick = dragging && !hasPanned;
     pointers.delete(e.pointerId);
-    if (pointers.size < 2) lastPinchDist = null;
+    if (pointers.size < 2) { lastPinchDist = null; lastPinchCenter = null; }
+    if (pointers.size === 1) {
+      const [remaining] = pointers.values();
+      dragging = true; hasPanned = true;
+      startX = lastX = remaining.x; startY = lastY = remaining.y;
+    }
     if (pointers.size === 0) { dragging = false; hasPanned = false; canvas.classList.remove('dragging'); }
     if (wasClick) handleMapClick(e.clientX, e.clientY);
   });
@@ -1788,20 +1807,26 @@
     return { data, count };
   }
 
-  function usernameToEmail(username) {
+  function legacyUsernameToEmail(username) {
     const clean = username.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
     return `${clean}@player.defendpolo.local`;
   }
 
+  async function usernameToEmail(username) {
+    const trimmed = username.trim();
+    if (/^[A-Za-z0-9_ ]{3,20}$/.test(trimmed) && /[A-Za-z0-9]/.test(trimmed)) {
+      return legacyUsernameToEmail(trimmed);
+    }
+    if (!window.crypto?.subtle) throw new Error('Secure username sign-in requires a modern browser over HTTPS.');
+    const normalized = trimmed.toLowerCase();
+    const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    return `${hash}@player.defendpolo.local`;
+  }
+
   function validateUsername(username) {
     const trimmed = username.trim();
-    if (trimmed.length < 3 || trimmed.length > 20) {
-      return 'Username must be 3–20 characters.';
-    }
-    if (!/^[a-zA-Z0-9_ ]+$/.test(trimmed)) {
-      return 'Use only letters, numbers, spaces, or underscores.';
-    }
-    return null;
+    return trimmed ? null : 'Username cannot be empty.';
   }
 
   async function registerPlayer(username, password) {
@@ -1815,13 +1840,17 @@
         method: 'POST',
         token: null,
         body: {
-          email: usernameToEmail(displayName),
+          email: await usernameToEmail(displayName),
           password,
           data: { display_name: displayName }
         }
       }));
     } catch (error) {
-      if (error instanceof Error && error.message.toLowerCase().includes('already')) {
+      const message = error instanceof Error ? error.message.toLowerCase() : '';
+      if (message.includes('rate limit') || message.includes('too many requests')) {
+        throw new Error('Supabase temporarily rate-limited account creation. Usernames are converted to private synthetic emails; no email is collected. Turn Confirm email off in Supabase Auth → Providers → Email. If it is already off, wait for the signup/email limit to reset or adjust Auth rate limits and SMTP settings in the dashboard.');
+      }
+      if (message.includes('already')) {
         throw new Error('Username is already taken. Try signing in instead.');
       }
       throw error;
@@ -1857,7 +1886,7 @@
       ({ data } = await supabaseRequest('auth/v1/token?grant_type=password', {
         method: 'POST',
         token: null,
-        body: { email: usernameToEmail(username), password }
+        body: { email: await usernameToEmail(username), password }
       }));
     } catch (error) {
       if (error?.status === 400 || error?.status === 401 || error?.status === 422) {
