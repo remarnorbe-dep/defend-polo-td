@@ -254,9 +254,15 @@
   .modal-card p { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
   .gameover-account-prompt { display: grid; gap: 9px; margin-bottom: 16px; padding: 12px; border: 1px solid rgba(245,200,76,0.38); border-radius: 11px; background: rgba(245,200,76,0.07); text-align: left; }
   #gameover-account-prompt[hidden] { display: none; }
+  .gameover-account-prompt h3 { font-size: 15px; }
   .gameover-account-prompt p { margin: 0; color: #d3e1e9; font-size: 12px; }
-  .gameover-account-actions { display: flex; gap: 7px; }
-  .gameover-account-actions .btn { flex: 1; padding: 9px; font-size: 11px; }
+  .gameover-account-form { display: grid; gap: 8px; }
+  .gameover-account-form label { color: var(--muted); font-size: 10px; font-weight: 800; }
+  .gameover-account-form input { width: 100%; padding: 9px; margin-top: 4px; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; background: rgba(0,0,0,0.28); color: var(--text); font: inherit; font-size: 12px; }
+  .gameover-account-form .btn { padding: 9px; font-size: 12px; }
+  .gameover-actions { display: flex; gap: 8px; }
+  #gameover-account-form[hidden], #gameover-account-success[hidden], #gameover-account-later[hidden], #gameover-actions[hidden] { display: none; }
+  #gameover-account-result { font-size: 11px; line-height: 1.45; }
 
   #home-screen {
     position: fixed; z-index: 80; top: max(104px, calc(env(safe-area-inset-top, 0px) + 96px)); left: 10px;
@@ -674,13 +680,21 @@
       <h2 id="modal-title">Power Plant Lost</h2>
       <p id="modal-text"></p>
       <div id="gameover-account-prompt" class="gameover-account-prompt" hidden>
-        <p>Want your run on the global leaderboard? Create an account with a username and password to save this record.</p>
-        <div class="gameover-account-actions">
-          <button class="btn btn-primary" id="gameover-account-create" type="button">Create account</button>
-          <button class="btn" id="gameover-account-signin" type="button">Sign in</button>
+        <h3 id="gameover-account-title">Save your run to the leaderboard</h3>
+        <p id="gameover-account-description">Create an account with a username and password to save this record.</p>
+        <form class="gameover-account-form" id="gameover-account-form">
+          <div><label for="gameover-account-username">Username</label><input id="gameover-account-username" name="username" autocomplete="username" required placeholder="Choose any username" spellcheck="false"></div>
+          <div><label for="gameover-account-password">Password</label><input id="gameover-account-password" name="password" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters"></div>
+          <button class="btn btn-primary" id="gameover-account-submit" type="submit">Create account</button>
+          <button class="profile-switch" id="gameover-account-mode-toggle" type="button">Already have an account? Sign in</button>
+          <div class="profile-status" id="gameover-account-status" aria-live="polite"></div>
+        </form>
+        <div id="gameover-account-success" hidden>
+          <p id="gameover-account-result" aria-live="polite"></p>
         </div>
+        <button class="btn" id="gameover-account-later" type="button">Not now — play again</button>
       </div>
-      <div style="display:flex;gap:8px;">
+      <div id="gameover-actions" class="gameover-actions">
         <button class="btn btn-cyan" id="btn-modal-share" style="flex:1;padding:11px;font-size:13px;">📤 Share Score</button>
         <button class="btn btn-primary" id="btn-modal-restart" style="flex:1;padding:11px;font-size:13px;">Play Again</button>
       </div>
@@ -801,12 +815,13 @@
   const LIFETIME_KEY = 'dp_lifetime_v1';
   const GAME_ACCOUNT_KEY = 'dp_game_account_v1';
   const LEGACY_AUTH_KEY = 'dp_supabase_session_v1';
-  const GAMEOVER_ACCOUNT_PROMPT_KEY = 'dp_first_gameover_account_prompt_v1';
+  const GAMEOVER_ACCOUNT_PROMPT_KEY = 'dp_first_gameover_account_prompt_v2';
   let hasSavedRun = false;
   let lifetimeStorageError = false;
   let lifetimeStorageWarningShown = false;
   let lifetime = loadLifetime();
   let gameAccount = null;
+  let gameOverSignupMode = true;
   let gameOverAccountPromptShownThisSession = false;
   let signupMode = true;
   let leaderboardRequest = 0;
@@ -1162,7 +1177,7 @@
           renderPlaySummary();
           syncRunToSupabase().catch(reportLeaderboardError);
           document.getElementById('modal-text').textContent = `Power Plant breached on Wave ${state.wave} with ${mods.activeTowers}/300 towers built. Best record: Wave ${best.bestWave}.`;
-          document.getElementById('gameover-account-prompt').hidden = !shouldShowGameOverAccountPrompt();
+          prepareGameOverAccountPrompt();
           document.getElementById('modal').classList.add('open');
         }
       }
@@ -2041,6 +2056,40 @@
     return true;
   }
 
+  function prepareGameOverAccountPrompt() {
+    const shouldPrompt = shouldShowGameOverAccountPrompt();
+    document.getElementById('gameover-account-prompt').hidden = !shouldPrompt;
+    document.getElementById('gameover-account-later').hidden = !shouldPrompt;
+    document.getElementById('gameover-actions').hidden = shouldPrompt;
+    if (!shouldPrompt) return;
+    gameOverSignupMode = true;
+    document.getElementById('gameover-account-form').reset();
+    document.getElementById('gameover-account-form').hidden = false;
+    document.getElementById('gameover-account-success').hidden = true;
+    setGameOverAccountStatus('');
+    renderGameOverAccountForm();
+  }
+
+  function renderGameOverAccountForm() {
+    document.getElementById('gameover-account-title').textContent = gameOverSignupMode
+      ? 'Save your run to the leaderboard'
+      : 'Sign in to save this run';
+    document.getElementById('gameover-account-description').textContent = gameOverSignupMode
+      ? 'Create an account with a username and password. Your run will be submitted automatically.'
+      : 'Sign in with your username and password to submit this run.';
+    document.getElementById('gameover-account-password').autocomplete = gameOverSignupMode ? 'new-password' : 'current-password';
+    document.getElementById('gameover-account-submit').textContent = gameOverSignupMode ? 'Create account' : 'Sign in';
+    document.getElementById('gameover-account-mode-toggle').textContent = gameOverSignupMode
+      ? 'Already have an account? Sign in'
+      : 'New player? Create an account';
+  }
+
+  function setGameOverAccountStatus(message, isError = false) {
+    const status = document.getElementById('gameover-account-status');
+    status.textContent = message;
+    status.style.color = isError ? 'var(--red)' : 'var(--muted)';
+  }
+
   function openProfileAuthPanel(createAccount) {
     if (gameAccount) return;
     signupMode = createAccount;
@@ -2050,9 +2099,47 @@
     document.getElementById('profile-username').focus({ preventScroll: true });
   }
 
-  function openGameOverAccountPanel(createAccount) {
+  function restartGameAfterGameOver() {
+    clearSave();
+    initState();
     document.getElementById('modal').classList.remove('open');
-    openProfileAuthPanel(createAccount);
+    renderTowerDock(); renderInspector(); updateHUD(); renderProfileSummary(); fitMap();
+  }
+
+  async function submitGameOverAccountAuth(event) {
+    event.preventDefault();
+    const username = document.getElementById('gameover-account-username').value;
+    const password = document.getElementById('gameover-account-password').value;
+    const submit = document.getElementById('gameover-account-submit');
+    submit.disabled = true;
+    setGameOverAccountStatus(gameOverSignupMode ? 'Creating account…' : 'Signing in…');
+    try {
+      const account = gameOverSignupMode
+        ? await registerPlayer(username, password)
+        : await loginPlayer(username, password);
+      persistGameAccount(account);
+      renderProfileSummary();
+
+      let resultMessage = `${gameOverSignupMode ? 'Account created' : 'Signed in'} as ${account.username}. Your run has been submitted to the leaderboard.`;
+      let syncFailed = false;
+      try {
+        await syncRunToSupabase();
+      } catch (error) {
+        syncFailed = true;
+        resultMessage = `Account ready, but your run could not be uploaded: ${error instanceof Error ? error.message : String(error)}`;
+      }
+      document.getElementById('gameover-account-form').hidden = true;
+      document.getElementById('gameover-account-success').hidden = false;
+      document.getElementById('gameover-account-later').hidden = true;
+      document.getElementById('gameover-actions').hidden = false;
+      const result = document.getElementById('gameover-account-result');
+      result.textContent = resultMessage;
+      result.style.color = syncFailed ? 'var(--red)' : 'var(--cyan)';
+    } catch (error) {
+      setGameOverAccountStatus(error instanceof Error ? error.message : String(error), true);
+    } finally {
+      submit.disabled = false;
+    }
   }
 
   async function submitProfileAuth(event) {
@@ -2250,8 +2337,14 @@
   document.getElementById('leaderboard-refresh').addEventListener('click', loadLeaderboard);
   document.getElementById('leaderboard-create-account').addEventListener('click', () => openProfileAuthPanel(true));
   document.getElementById('leaderboard-sign-in').addEventListener('click', () => openProfileAuthPanel(false));
-  document.getElementById('gameover-account-create').addEventListener('click', () => openGameOverAccountPanel(true));
-  document.getElementById('gameover-account-signin').addEventListener('click', () => openGameOverAccountPanel(false));
+  document.getElementById('gameover-account-form').addEventListener('submit', submitGameOverAccountAuth);
+  document.getElementById('gameover-account-mode-toggle').addEventListener('click', () => {
+    gameOverSignupMode = !gameOverSignupMode;
+    document.getElementById('gameover-account-form').reset();
+    setGameOverAccountStatus('');
+    renderGameOverAccountForm();
+  });
+  document.getElementById('gameover-account-later').addEventListener('click', restartGameAfterGameOver);
   document.getElementById('profile-auth-form').addEventListener('submit', submitProfileAuth);
   document.getElementById('profile-mode-toggle').addEventListener('click', () => {
     signupMode = !signupMode;
@@ -2276,10 +2369,7 @@
     clearSave(); initState(); document.getElementById('modal').classList.remove('open');
     renderTowerDock(); renderInspector(); updateHUD(); renderProfileSummary(); fitMap(); showToast('New run started!');
   });
-  document.getElementById('btn-modal-restart').addEventListener('click', () => {
-    clearSave(); initState(); document.getElementById('modal').classList.remove('open');
-    renderTowerDock(); renderInspector(); updateHUD(); renderProfileSummary(); fitMap();
-  });
+  document.getElementById('btn-modal-restart').addEventListener('click', restartGameAfterGameOver);
   document.getElementById('btn-zoom-in').addEventListener('click', () => zoomAt(vw/2, vh/2, 1.3));
   document.getElementById('btn-zoom-out').addEventListener('click', () => zoomAt(vw/2, vh/2, 0.77));
   document.getElementById('btn-fit').addEventListener('click', fitMap);
