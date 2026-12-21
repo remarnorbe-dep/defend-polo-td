@@ -614,7 +614,7 @@
                 <div id="profile-username-field"><label for="profile-username">Username</label><input id="profile-username" name="username" autocomplete="username" required placeholder="Choose any username" spellcheck="false"></div>
                 <div><label for="profile-password">Password</label><input id="profile-password" name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></div>
                 <button class="btn btn-primary" id="profile-submit" type="submit">Create account</button>
-                <small class="profile-status">Remember your username &amp; password — no email needed!</small>
+                <small class="profile-status">Username and password only — no email needed.</small>
                 <button class="profile-switch" type="button" id="profile-mode-toggle">Already registered? Sign in</button>
                 <div class="profile-status" id="profile-auth-status" aria-live="polite"></div>
               </form>
@@ -787,13 +787,13 @@
   const SAVE_KEY = 'defend_polo_rdn_save_v1';
   const BEST_KEY = 'defend_polo_rdn_best_v1';
   const LIFETIME_KEY = 'dp_lifetime_v1';
-  const AUTH_KEY = 'dp_supabase_session_v1';
+  const GAME_ACCOUNT_KEY = 'dp_game_account_v1';
+  const LEGACY_AUTH_KEY = 'dp_supabase_session_v1';
   let hasSavedRun = false;
   let lifetimeStorageError = false;
   let lifetimeStorageWarningShown = false;
   let lifetime = loadLifetime();
-  let authSession = null;
-  let currentProfile = null;
+  let gameAccount = null;
   let signupMode = true;
   let leaderboardRequest = 0;
   function loadLifetime() {
@@ -1744,10 +1744,10 @@
     document.getElementById('profile-enemies').textContent = lifetime.enemiesDefeated.toLocaleString();
     document.getElementById('profile-bosses').textContent = lifetime.bossesSlain.toLocaleString();
     document.getElementById('profile-hq-level').textContent = lifetime.highestHQLevel.toLocaleString();
-    document.getElementById('profile-auth-view').hidden = Boolean(authSession);
-    document.getElementById('profile-signed-in').hidden = !authSession;
+    document.getElementById('profile-auth-view').hidden = Boolean(gameAccount);
+    document.getElementById('profile-signed-in').hidden = !gameAccount;
     document.getElementById('profile-username').required = true;
-    document.getElementById('leaderboard-auth-cta').hidden = Boolean(authSession);
+    document.getElementById('leaderboard-auth-cta').hidden = Boolean(gameAccount);
     document.getElementById('profile-password').autocomplete = signupMode ? 'new-password' : 'current-password';
     document.getElementById('profile-auth-title').textContent = signupMode ? 'Create your username' : 'Sign in with your username';
     document.getElementById('profile-auth-description').textContent = signupMode
@@ -1755,10 +1755,9 @@
       : 'Sign in to sync your best run and view your global rank.';
     document.getElementById('profile-submit').textContent = signupMode ? 'Create account' : 'Sign in';
     document.getElementById('profile-mode-toggle').textContent = signupMode ? 'Already registered? Sign in' : 'New commander? Create an account';
-    if (authSession) {
-      const name = currentProfile?.display_name || authSession.user?.user_metadata?.display_name || 'Commander';
-      document.getElementById('profile-player-name').textContent = name;
-      document.getElementById('profile-player-login').textContent = 'Signed in with your username. Keep your password safe; there is no email reset.';
+    if (gameAccount) {
+      document.getElementById('profile-player-name').textContent = gameAccount.username;
+      document.getElementById('profile-player-login').textContent = 'Signed in with a username and password. There is no email reset.';
     }
     renderMedals();
     renderPlaySummary();
@@ -1776,11 +1775,11 @@
     status.style.color = isError ? 'var(--red)' : 'var(--muted)';
   }
 
-  async function supabaseRequest(endpoint, { method = 'GET', body, token = authSession?.access_token, headers = {} } = {}) {
+  async function supabaseRequest(endpoint, { method = 'GET', body, headers = {} } = {}) {
     const url = endpoint instanceof URL ? endpoint.toString() : `${SUPABASE_URL}/${String(endpoint).replace(/^\/+/, '')}`;
     const requestHeaders = {
       apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       ...headers
     };
     if (body !== undefined) requestHeaders['Content-Type'] = 'application/json';
@@ -1802,26 +1801,7 @@
       error.status = response.status;
       throw error;
     }
-    const range = response.headers.get('Content-Range');
-    const count = range && range.includes('/') ? Number(range.split('/').pop()) : null;
-    return { data, count };
-  }
-
-  function legacyUsernameToEmail(username) {
-    const clean = username.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-    return `${clean}@player.defendpolo.local`;
-  }
-
-  async function usernameToEmail(username) {
-    const trimmed = username.trim();
-    if (/^[A-Za-z0-9_ ]{3,20}$/.test(trimmed) && /[A-Za-z0-9]/.test(trimmed)) {
-      return legacyUsernameToEmail(trimmed);
-    }
-    if (!window.crypto?.subtle) throw new Error('Secure username sign-in requires a modern browser over HTTPS.');
-    const normalized = trimmed.toLowerCase();
-    const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
-    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-    return `${hash}@player.defendpolo.local`;
+    return { data };
   }
 
   function validateUsername(username) {
@@ -1829,158 +1809,115 @@
     return trimmed ? null : 'Username cannot be empty.';
   }
 
+  function parseGameAccountResponse(data, action) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error(`Account ${action} returned an invalid response.`);
+    }
+    if (data.ok !== true) {
+      throw new Error(typeof data.error === 'string' && data.error ? data.error : `Account ${action} failed.`);
+    }
+    if (typeof data.id !== 'string' || typeof data.username !== 'string') {
+      throw new Error(`Account ${action} returned an invalid account.`);
+    }
+    return { id: data.id, username: data.username };
+  }
+
   async function registerPlayer(username, password) {
     const validationError = validateUsername(username);
     if (validationError) throw new Error(validationError);
-    if (password.length < 6) throw new Error('Password must be at least 6 characters.');
-    const displayName = username.trim();
-    let data;
+    if (Array.from(password).length < 6) throw new Error('Password must be at least 6 characters.');
     try {
-      ({ data } = await supabaseRequest('auth/v1/signup', {
+      const { data } = await supabaseRequest('rest/v1/rpc/register_game_account', {
         method: 'POST',
-        token: null,
-        body: {
-          email: await usernameToEmail(displayName),
-          password,
-          data: { display_name: displayName }
-        }
-      }));
+        body: { p_username: username.trim(), p_password: password }
+      });
+      return parseGameAccountResponse(data, 'registration');
     } catch (error) {
       const message = error instanceof Error ? error.message.toLowerCase() : '';
-      if (message.includes('rate limit') || message.includes('too many requests')) {
-        throw new Error('Supabase temporarily rate-limited account creation. Usernames are converted to private synthetic emails; no email is collected. Turn Confirm email off in Supabase Auth → Providers → Email. If it is already off, wait for the signup/email limit to reset or adjust Auth rate limits and SMTP settings in the dashboard.');
-      }
-      if (message.includes('already')) {
+      if (message.includes('already') || message.includes('duplicate key') || message.includes('unique constraint')) {
         throw new Error('Username is already taken. Try signing in instead.');
       }
       throw error;
     }
-    if (!data?.access_token || !data?.user?.id) {
-      throw new Error('Registration needs immediate sign-in. In Supabase, turn Authentication → Providers → Email → Confirm email OFF, save, then register again.');
-    }
-    let profiles;
-    try {
-      ({ data: profiles } = await supabaseRequest('rest/v1/profiles', {
-        method: 'POST',
-        token: data.access_token,
-        body: { id: data.user.id, display_name: displayName },
-        headers: { Prefer: 'return=representation' }
-      }));
-    } catch (error) {
-      const message = error instanceof Error ? error.message.toLowerCase() : '';
-      if (message.includes('idx_profiles_display_name_ci') || message.includes('duplicate key')) {
-        throw new Error('Username is already taken. Choose a different username.');
-      }
-      throw error;
-    }
-    persistAuthSession(data);
-    currentProfile = Array.isArray(profiles) ? profiles[0] : { id: data.user.id, display_name: displayName };
-    return data.user;
   }
 
   async function loginPlayer(username, password) {
     const validationError = validateUsername(username);
     if (validationError) throw new Error(validationError);
-    let data;
     try {
-      ({ data } = await supabaseRequest('auth/v1/token?grant_type=password', {
+      const { data } = await supabaseRequest('rest/v1/rpc/login_game_account', {
         method: 'POST',
-        token: null,
-        body: { email: await usernameToEmail(username), password }
-      }));
+        body: { p_username: username.trim(), p_password: password }
+      });
+      return parseGameAccountResponse(data, 'sign-in');
     } catch (error) {
       if (error?.status === 400 || error?.status === 401 || error?.status === 422) {
         throw new Error('Wrong username or password.');
       }
       throw error;
     }
-    persistAuthSession(data);
-    await loadProfileForSession();
-    return data.user;
   }
 
-  function persistAuthSession(session) {
-    if (!session?.access_token || !session?.user?.id) throw new Error('Supabase did not return a valid sign-in session.');
-    const nextSession = {
-      ...session,
-      expires_at: session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600)
-    };
-    try { localStorage.setItem(AUTH_KEY, JSON.stringify(nextSession)); } catch (error) {
-      throw new Error(`Could not save your sign-in session in this browser: ${error instanceof Error ? error.message : String(error)}`);
+  function persistGameAccount(account) {
+    if (typeof account?.id !== 'string' || typeof account?.username !== 'string') {
+      throw new Error('The account service did not return a valid player account.');
     }
-    authSession = nextSession;
-  }
-
-  async function loadProfileForSession() {
-    const url = new URL(`${SUPABASE_URL}/rest/v1/profiles`);
-    url.searchParams.set('select', 'id,display_name,created_at');
-    url.searchParams.set('id', `eq.${authSession.user.id}`);
-    url.searchParams.set('limit', '1');
-    const { data } = await supabaseRequest(url);
-    let profile = Array.isArray(data) ? data[0] : null;
-    if (!profile) {
-      const metadataName = authSession.user.user_metadata?.display_name;
-      const emailName = authSession.user.email?.split('@')[0];
-      const candidate = String(metadataName || emailName || 'Commander').slice(0, 24);
-      const displayName = candidate.length >= 2 ? candidate : 'Commander';
-      const result = await supabaseRequest('rest/v1/profiles?on_conflict=id', {
-        method: 'POST',
-        body: [{ id: authSession.user.id, display_name: displayName }],
-        headers: { Prefer: 'resolution=merge-duplicates,return=representation' }
-      });
-      profile = Array.isArray(result.data) ? result.data[0] : null;
-      if (!profile) profile = { id: authSession.user.id, display_name: displayName };
+    const savedAccount = { id: account.id, username: account.username };
+    try {
+      localStorage.setItem(GAME_ACCOUNT_KEY, JSON.stringify(savedAccount));
+    } catch (error) {
+      throw new Error(`Could not save your sign-in on this browser: ${error instanceof Error ? error.message : String(error)}`);
     }
-    currentProfile = profile;
+    gameAccount = savedAccount;
   }
 
-  async function restoreAuthSession() {
+  function restoreGameAccount() {
     let raw;
-    try { raw = localStorage.getItem(AUTH_KEY); } catch (error) {
-      throw new Error(`Could not read the saved sign-in session: ${error instanceof Error ? error.message : String(error)}`);
+    try {
+      localStorage.removeItem(LEGACY_AUTH_KEY);
+      raw = localStorage.getItem(GAME_ACCOUNT_KEY);
+    } catch (error) {
+      setProfileStatus(`Could not access the saved player account: ${error instanceof Error ? error.message : String(error)}`, true);
+      return;
     }
     if (!raw) return;
-    let saved;
-    try { saved = JSON.parse(raw); } catch {
-      try { localStorage.removeItem(AUTH_KEY); } catch {}
-      throw new Error('The saved sign-in session is invalid. Please sign in again.');
+    try {
+      const saved = JSON.parse(raw);
+      if (
+        !saved ||
+        typeof saved.id !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(saved.id) ||
+        typeof saved.username !== 'string' ||
+        !saved.username.trim()
+      ) {
+        throw new Error('Saved player account is invalid.');
+      }
+      gameAccount = { id: saved.id, username: saved.username };
+    } catch (error) {
+      let cleanupWarning = '';
+      try { localStorage.removeItem(GAME_ACCOUNT_KEY); } catch (cleanupError) {
+        cleanupWarning = ` Saved account data could not be cleared: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`;
+      }
+      setProfileStatus(`${error instanceof Error ? error.message : String(error)} Please sign in again.${cleanupWarning}`, true);
     }
-    if (!saved?.access_token || !saved?.user?.id) return;
-    authSession = saved;
-    if (Number(saved.expires_at) <= Math.floor(Date.now() / 1000) + 60) {
-      if (!saved.refresh_token) throw new Error('Your saved session expired. Please sign in again.');
-      const { data } = await supabaseRequest('auth/v1/token?grant_type=refresh_token', {
-        method: 'POST',
-        token: null,
-        body: { refresh_token: saved.refresh_token }
-      });
-      persistAuthSession(data);
-    }
-    await loadProfileForSession();
   }
 
   async function syncRunToSupabase() {
-    if (!authSession || !currentProfile) return;
+    if (!gameAccount) return;
     if (state.wave === 1 && best.bestWave <= 1 && best.bestTowers === 0 && !state.gameOver) return;
-    const ownUrl = new URL(`${SUPABASE_URL}/rest/v1/leaderboard_runs`);
-    ownUrl.searchParams.set('select', 'best_wave,towers_built,hq_level');
-    ownUrl.searchParams.set('user_id', `eq.${authSession.user.id}`);
-    ownUrl.searchParams.set('limit', '1');
-    const { data } = await supabaseRequest(ownUrl);
-    const savedRun = Array.isArray(data) ? data[0] : null;
     const mods = getMods();
-    const run = {
-      user_id: authSession.user.id,
-      best_wave: Math.max(Number(savedRun?.best_wave) || 1, best.bestWave, state.wave),
-      towers_built: Math.max(Number(savedRun?.towers_built) || 0, best.bestTowers, mods.activeTowers),
-      hq_level: Math.max(Number(savedRun?.hq_level) || 1, state.hqLevel),
-      updated_at: new Date().toISOString()
-    };
-    await supabaseRequest('rest/v1/leaderboard_runs?on_conflict=user_id', {
+    const { data } = await supabaseRequest('rest/v1/rpc/submit_game_score', {
       method: 'POST',
-      body: [run],
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }
+      body: {
+        p_account_id: gameAccount.id,
+        p_wave: Math.max(best.bestWave, state.wave),
+        p_towers: Math.max(best.bestTowers, mods.activeTowers),
+        p_hq_level: state.hqLevel
+      }
     });
+    if (!data || data.ok !== true) {
+      throw new Error(typeof data?.error === 'string' ? data.error : 'Score submission failed.');
+    }
     if (document.getElementById('home-panel-leaderboard').classList.contains('active')) {
       await loadLeaderboard();
     }
@@ -2010,54 +1947,45 @@
     status.textContent = 'Loading leaderboard…';
     status.style.color = 'var(--muted)';
     try {
-      const topUrl = new URL(`${SUPABASE_URL}/rest/v1/leaderboard_runs`);
-      topUrl.searchParams.set('select', 'user_id,best_wave,towers_built,updated_at,profiles(display_name)');
-      topUrl.searchParams.set('order', 'best_wave.desc,towers_built.desc,updated_at.asc,user_id.asc');
-      topUrl.searchParams.set('limit', '50');
-      const { data: topRows } = await supabaseRequest(topUrl);
-      let ownRow = null;
-      let ownRank = null;
-      if (authSession) {
-        const ownUrl = new URL(`${SUPABASE_URL}/rest/v1/leaderboard_runs`);
-        ownUrl.searchParams.set('select', 'user_id,best_wave,towers_built,hq_level,updated_at,profiles(display_name)');
-        ownUrl.searchParams.set('user_id', `eq.${authSession.user.id}`);
-        ownUrl.searchParams.set('limit', '1');
-        const { data: ownData } = await supabaseRequest(ownUrl);
-        ownRow = Array.isArray(ownData) ? ownData[0] : null;
-        if (ownRow) {
-          const rankUrl = new URL(`${SUPABASE_URL}/rest/v1/leaderboard_runs`);
-          rankUrl.searchParams.set('select', 'id');
-          rankUrl.searchParams.set('or', `(best_wave.gt.${ownRow.best_wave},and(best_wave.eq.${ownRow.best_wave},towers_built.gt.${ownRow.towers_built}),and(best_wave.eq.${ownRow.best_wave},towers_built.eq.${ownRow.towers_built},updated_at.lt.${ownRow.updated_at}),and(best_wave.eq.${ownRow.best_wave},towers_built.eq.${ownRow.towers_built},updated_at.eq.${ownRow.updated_at},user_id.lt.${ownRow.user_id}))`);
-          const rankResult = await supabaseRequest(rankUrl, { headers: { Prefer: 'count=exact', Range: '0-0' } });
-          ownRank = (rankResult.count ?? 0) + 1;
-        }
-      }
+      const { data: allRuns } = await supabaseRequest('rest/v1/rpc/get_game_leaderboard', {
+        method: 'POST',
+        body: { p_limit: 100 }
+      });
+      if (!Array.isArray(allRuns)) throw new Error('Leaderboard returned an invalid response.');
       if (requestId !== leaderboardRequest) return;
       rows.replaceChildren();
-      for (const [index, run] of (Array.isArray(topRows) ? topRows : []).entries()) {
+      const displayedRuns = allRuns.slice(0, 50);
+      for (const [index, run] of displayedRuns.entries()) {
         const row = document.createElement('tr');
-        const embedded = Array.isArray(run.profiles) ? run.profiles[0] : run.profiles;
         appendLeaderboardCell(row, String(index + 1));
-        appendLeaderboardCell(row, embedded?.display_name || 'Commander');
+        appendLeaderboardCell(row, run.username || 'Commander');
         appendLeaderboardCell(row, String(run.best_wave));
         appendLeaderboardCell(row, String(run.towers_built));
         appendLeaderboardCell(row, run.updated_at ? new Date(run.updated_at).toLocaleDateString() : '—');
         rows.appendChild(row);
       }
-      status.textContent = `Showing ${(Array.isArray(topRows) ? topRows.length : 0)} of the top 50 runs.`;
-      if (!authSession) {
+      status.textContent = `Showing ${displayedRuns.length} of the top 50 runs.`;
+      if (!gameAccount) {
         personal.textContent = 'Sign in to see your personal rank.';
-      } else if (ownRow) {
-        const embedded = Array.isArray(ownRow.profiles) ? ownRow.profiles[0] : ownRow.profiles;
-        personal.textContent = `Your rank: #${ownRank} · ${embedded?.display_name || currentProfile?.display_name || 'Commander'} · Wave ${ownRow.best_wave} · ${ownRow.towers_built} towers`;
       } else {
-        personal.textContent = 'Your personal rank will appear after your first run is synced.';
+        const ownRank = allRuns.findIndex(run =>
+          typeof run.username === 'string' &&
+          run.username.trim().toLowerCase() === gameAccount.username.trim().toLowerCase()
+        );
+        if (ownRank >= 0) {
+          const ownRun = allRuns[ownRank];
+          personal.textContent = `Your rank: #${ownRank + 1} · ${ownRun.username} · Wave ${ownRun.best_wave} · ${ownRun.towers_built} towers`;
+        } else if (allRuns.length >= 100) {
+          personal.textContent = 'Your run is outside the top 100, or has not been synced yet.';
+        } else {
+          personal.textContent = 'Your personal rank will appear after your first run is synced.';
+        }
       }
     } catch (error) {
       if (requestId !== leaderboardRequest) return;
       status.textContent = `Could not load leaderboard: ${error instanceof Error ? error.message : String(error)}`;
       status.style.color = 'var(--red)';
-      personal.textContent = authSession ? 'Your personal rank is currently unavailable.' : 'Sign in to see your personal rank.';
+      personal.textContent = gameAccount ? 'Your personal rank is currently unavailable.' : 'Sign in to see your personal rank.';
     }
   }
 
@@ -2084,7 +2012,7 @@
   }
 
   function openProfileAuthPanel(createAccount) {
-    if (authSession) return;
+    if (gameAccount) return;
     signupMode = createAccount;
     document.getElementById('profile-auth-form').reset();
     setProfileStatus('');
@@ -2103,13 +2031,14 @@
       const user = signupMode
         ? await registerPlayer(username, password)
         : await loginPlayer(username, password);
+      persistGameAccount(user);
       renderProfileSummary();
-      setSessionStatus(`Signed in as ${currentProfile?.display_name || user.user_metadata?.display_name || username.trim()}.`);
+      setSessionStatus(`Signed in as ${user.username}.`);
       syncRunToSupabase().catch(reportLeaderboardError);
       if (document.getElementById('home-panel-leaderboard').classList.contains('active')) loadLeaderboard();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (authSession) {
+      if (gameAccount) {
         renderProfileSummary();
         setSessionStatus(message, true);
       } else {
@@ -2120,24 +2049,20 @@
     }
   }
 
-  async function signOutProfile() {
+  function signOutProfile() {
     const button = document.getElementById('profile-sign-out');
     button.disabled = true;
     try {
-      await supabaseRequest('auth/v1/logout', { method: 'POST' });
-      authSession = null;
-      currentProfile = null;
+      gameAccount = null;
       let storageWarning = '';
-      try { localStorage.removeItem(AUTH_KEY); } catch (error) {
-        storageWarning = ` Sign-in data could not be cleared from this browser: ${error instanceof Error ? error.message : String(error)}`;
+      try { localStorage.removeItem(GAME_ACCOUNT_KEY); } catch (error) {
+        storageWarning = ` Saved sign-in data could not be cleared: ${error instanceof Error ? error.message : String(error)}`;
       }
       signupMode = false;
       renderProfileSummary();
       setProfileStatus(`Signed out.${storageWarning}`, Boolean(storageWarning));
       document.getElementById('leaderboard-personal').textContent = 'Sign in to see your personal rank.';
       if (document.getElementById('home-panel-leaderboard').classList.contains('active')) loadLeaderboard();
-    } catch (error) {
-      setSessionStatus(error instanceof Error ? error.message : String(error), true);
     } finally {
       button.disabled = false;
     }
@@ -2366,16 +2291,11 @@
   window.addEventListener('load', () => {
     resize(); fitMap();
     if (tryLoadSave()) showToast(`Resumed saved run — Wave ${state.wave}`);
-    renderTowerDock(); updateHUD(); renderTowerCodex(); renderBuildingCodex(); renderProfileSummary();
+    renderTowerDock(); updateHUD(); renderTowerCodex(); renderBuildingCodex();
+    restoreGameAccount(); renderProfileSummary();
     if (lifetimeStorageError) showToast('Player lifetime stats could not be read from this browser.');
     checkFirstVisit();
     if (!tutorialWasCompleted()) startTutorial();
-    restoreAuthSession().then(() => renderProfileSummary()).catch((error) => {
-      authSession = null; currentProfile = null;
-      try { localStorage.removeItem(AUTH_KEY); } catch {}
-      renderProfileSummary();
-      setProfileStatus(`Couldn't restore your sign-in session: ${error instanceof Error ? error.message : String(error)}`, true);
-    });
     requestAnimationFrame(loop);
   });
 })();
