@@ -2233,17 +2233,10 @@
     showToast('Tutorial complete — defend the island!');
   }
 
-  function checkFirstVisit() {
-    try {
-      if (!localStorage.getItem('dp_welcomed') || !gameAccount) {
-        document.getElementById('welcome-modal').hidden = false;
-      }
-    } catch {
-      document.getElementById('welcome-modal').hidden = false;
-    }
+  function showWelcomeModal() {
+    document.getElementById('welcome-modal').hidden = false;
   }
   document.getElementById('welcome-play-btn').addEventListener('click', () => {
-    try { localStorage.setItem('dp_welcomed', '1'); } catch (e) {}
     document.getElementById('welcome-modal').hidden = true;
     if (!gameAccount) {
       accountGatePending = true;
@@ -2352,7 +2345,7 @@
     renderTowerDock(); updateHUD(); renderTowerCodex(); renderBuildingCodex();
     restoreGameAccount(); renderProfileSummary();
     if (lifetimeStorageError) showToast('Player lifetime stats could not be read from this browser.');
-    checkFirstVisit();
+    showWelcomeModal();
     if (gameAccount && !tutorialWasCompleted()) startTutorial();
     requestAnimationFrame(loop);
   });
