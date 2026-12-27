@@ -445,6 +445,112 @@
     #tutorial-card { top: calc(env(safe-area-inset-top, 0px) + 122px); width: calc(100vw - 18px); }
     #toast { top: calc(env(safe-area-inset-top, 0px) + 112px); max-width: calc(100vw - 24px); text-align: center; }
   }
+
+  /* === UI POLISH, AFFORDABILITY & BOSS BANNER === */
+  .hud-bar {
+    background: linear-gradient(180deg, rgba(13, 36, 52, 0.92), rgba(7, 20, 30, 0.94));
+    border-color: rgba(212, 175, 95, 0.48);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .stat-pill {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.16));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.2);
+  }
+  .btn {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 3px 10px rgba(0, 0, 0, 0.28);
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-primary {
+    box-shadow: 0 4px 14px rgba(245, 200, 76, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .btn-cyan {
+    box-shadow: 0 4px 12px rgba(56, 232, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .btn-danger {
+    box-shadow: 0 4px 12px rgba(248, 113, 113, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  .tower-card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(7, 20, 30, 0.42));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 4px 12px rgba(0, 0, 0, 0.28);
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
+  }
+  .tower-card.selected {
+    background: linear-gradient(180deg, rgba(56, 232, 255, 0.16), rgba(9, 28, 42, 0.90));
+    box-shadow: 0 0 16px rgba(56, 232, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .tower-card.unaffordable {
+    opacity: 0.56;
+    filter: saturate(0.45);
+    border-color: rgba(248, 113, 113, 0.48);
+  }
+  .tower-card.no-power {
+    opacity: 0.52;
+    filter: saturate(0.35);
+    border-color: rgba(251, 191, 36, 0.65);
+    box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.22);
+  }
+  .tower-card.unaffordable.selected,
+  .tower-card.no-power.selected {
+    opacity: 0.85;
+    filter: saturate(0.8);
+  }
+  .insp-stat {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.18));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .modal-card, #tutorial-card {
+    background: linear-gradient(180deg, rgba(13, 35, 50, 0.97), rgba(6, 18, 27, 0.98));
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .home-header, .home-panel {
+    background: linear-gradient(180deg, rgba(10, 28, 41, 0.94), rgba(5, 16, 24, 0.95));
+    box-shadow: 0 16px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .home-card, .codex-tower-card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.14));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 18px rgba(0, 0, 0, 0.22);
+  }
+  #toast {
+    background: linear-gradient(180deg, rgba(12, 34, 49, 0.96), rgba(6, 18, 27, 0.96));
+    border-color: rgba(245, 200, 76, 0.5);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+  @keyframes bossPulse {
+    0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 10px 30px rgba(239, 68, 68, 0.35), 0 0 0 1px rgba(251, 191, 36, 0.55); }
+    50% { transform: translateX(-50%) scale(1.03); box-shadow: 0 12px 36px rgba(239, 68, 68, 0.62), 0 0 0 2px rgba(251, 191, 36, 0.85); }
+  }
+  #boss-banner {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 74px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 65;
+    padding: 9px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(251, 191, 36, 0.78);
+    background: linear-gradient(90deg, rgba(127, 29, 29, 0.94), rgba(185, 28, 28, 0.94), rgba(127, 29, 29, 0.94));
+    color: #fef3c7;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: bossPulse 0.95s ease-in-out infinite;
+  }
+  #boss-banner[hidden] { display: none; }
+  .insp-target-btn {
+    border-color: rgba(56, 232, 255, 0.55) !important;
+    color: #cffafe !important;
+  }
+  @media (max-width: 720px) {
+    #boss-banner { top: calc(env(safe-area-inset-top, 0px) + 124px); font-size: 11px; padding: 7px 14px; }
+  }
 </style>
 </head>
 <body>
@@ -464,7 +570,7 @@
 
       <div class="stats-row">
         <div class="stat-pill gold" id="pill-gold" title="Gold">🪙 <span id="res-gold">240</span></div>
-        <div class="stat-pill steel" title="Materials">🔩 <span id="res-mat">90</span></div>
+        <div class="stat-pill steel" id="pill-mat" title="Materials">🔩 <span id="res-mat">90</span></div>
         <div class="stat-pill power" id="pill-power" title="Power Capacity">⚡ <span id="res-pow">0/24</span></div>
         <div class="stat-pill hp" id="pill-hp" title="Power Plant HQ HP">♥ <span id="res-hp">100/100</span></div>
         <div class="stat-pill" title="Current Wave">🌊 W<span id="res-wave">1</span></div>
@@ -542,8 +648,9 @@
   </div>
 
   <div id="toast"></div>
+  <div id="boss-banner" role="alert" aria-live="assertive" hidden></div>
   <aside id="tutorial-card" aria-live="polite" aria-atomic="true" hidden>
-    <div class="tutorial-kicker" id="tutorial-progress">Step 1 of 3</div>
+    <div class="tutorial-kicker" id="tutorial-progress">Step 1 of 5</div>
     <h2 class="tutorial-title" id="tutorial-title">Choose a tower</h2>
     <p class="tutorial-copy" id="tutorial-copy"></p>
     <div class="tutorial-actions">
@@ -655,6 +762,13 @@
   </div>
 
   <!-- Enemy Codex Modal -->
+  <div id="build-first-modal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="build-first-title">
+    <div class="modal-card">
+      <h2 id="build-first-title" style="color:var(--gold)">Build a Tower First</h2>
+      <p>Select a tower from the bottom dock, then tap any empty road node on the island before starting Wave 1.</p>
+      <button class="btn btn-primary" id="btn-build-first-ok" type="button" style="width:100%;padding:11px;font-size:13px;">OK, Build Tower</button>
+    </div>
+  </div>
   <div id="codex-modal" class="modal-bg">
     <div class="modal-card" style="max-width:560px;text-align:left;max-height:85vh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -785,6 +899,18 @@
     else if (type === 'zap') { o.type='sine'; o.frequency.setValueAtTime(980,t); o.frequency.exponentialRampToValueAtTime(320,t+0.09); g.gain.setValueAtTime(0.035,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.095); o.start(t); o.stop(t+0.1); }
     else if (type === 'build') { o.type='sine'; o.frequency.setValueAtTime(360,t); o.frequency.exponentialRampToValueAtTime(620,t+0.1); g.gain.setValueAtTime(0.06,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.12); o.start(t); o.stop(t+0.13); }
     else if (type === 'hit') { o.type='square'; o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(60,t+0.12); g.gain.setValueAtTime(0.07,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.13); o.start(t); o.stop(t+0.14); }
+    else if (type === 'waveStart') {
+      o.type='triangle'; o.frequency.setValueAtTime(220,t); o.frequency.exponentialRampToValueAtTime(440,t+0.22);
+      g.gain.setValueAtTime(0.065,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.28); o.start(t); o.stop(t+0.29);
+    }
+    else if (type === 'waveClear') {
+      o.type='triangle'; o.frequency.setValueAtTime(523,t); o.frequency.setValueAtTime(659,t+0.09); o.frequency.setValueAtTime(784,t+0.18);
+      g.gain.setValueAtTime(0.06,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.34); o.start(t); o.stop(t+0.35);
+    }
+    else if (type === 'boss') {
+      o.type='sawtooth'; o.frequency.setValueAtTime(125,t); o.frequency.linearRampToValueAtTime(78,t+0.22); o.frequency.linearRampToValueAtTime(52,t+0.55);
+      g.gain.setValueAtTime(0.085,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.6); o.start(t); o.stop(t+0.62);
+    }
   }
 
   // === STORAGE (High Score + Auto-Save) ===
@@ -893,7 +1019,7 @@
       airstrikeMode: false, cdAirstrike: 0, cdOvercharge: 0, overchargeTimer: 0,
       nodes: PRECOMPUTED_NODES.map((p, i) => ({ id: i, x: p.x, y: p.y, tower: null })),
       landmarks: LANDMARK_DEFS.map(d => ({ ...d, level: 0 })),
-      enemies: [], projectiles: [], particles: [], floatTexts: [], lightning: [],
+      enemies: [], projectiles: [], particles: [], floatTexts: [], lightning: [], pulses: [],
       shake: 0, nextEnemyId: 1
     };
   }
@@ -1045,6 +1171,13 @@
     if (state.waveActive || state.gameOver) return;
     if (!requirePlayerAccount()) return;
     unlockAudio();
+    if (state.wave === 1 && !state.waveActive && getMods().activeTowers === 0) {
+      closeHomeScreen();
+      document.getElementById('build-first-modal').classList.add('open');
+      document.getElementById('bottom-bar').classList.add('tutorial-highlight');
+      setTimeout(() => document.getElementById('bottom-bar').classList.remove('tutorial-highlight'), 2400);
+      return;
+    }
     const w = state.wave;
     const activePaths = PATHS.filter(p => p.unlockWave <= w);
     const pool = Object.values(ENEMY_TYPES).filter(t => t.unlockWave <= w && t.weight > 0);
@@ -1064,12 +1197,22 @@
     }
     if (w % 5 === 0) state.spawnQueue.push({ pathId: activePaths[0].id, kind: 'BOSS', delay: 0.9 });
     state.waveActive = true; state.spawnTimer = 0.2; state.autoTimer = 0;
+    sfx('waveStart');
     showToast(`Wave ${w} incoming (${activePaths.length} front${activePaths.length>1?'s':''})!`);
     updateHUD();
-    if (tutorialStep === 3 && !tutorialWaveStarted) {
+    if (tutorialStep === 4 && !tutorialWaveStarted) {
       tutorialWaveStarted = true;
       renderTutorial();
     }
+  }
+  let bossBannerTimer = null;
+  function showBossBanner(waveNum) {
+    const el = document.getElementById('boss-banner');
+    if (!el) return;
+    el.textContent = `⚠ BOSS APPROACHING — WAVE ${waveNum}`;
+    el.hidden = false;
+    clearTimeout(bossBannerTimer);
+    bossBannerTimer = setTimeout(() => { el.hidden = true; }, 4200);
   }
   function spawnEnemy(spec) {
     const path = PATHS.find(p => p.id === spec.pathId);
@@ -1078,8 +1221,12 @@
       id: state.nextEnemyId++, kind: st.code, shape: st.shape, slowRes: st.slowRes,
       pts: path.pts, segIdx: 0, segT: 0, x: path.pts[0][0], y: path.pts[0][1],
       hp: st.hp, maxHp: st.hp, speed: st.speed, reward: st.reward, dmg: st.dmg, r: st.r, color: st.color,
-      slowTimer: 0, stunTimer: 0, distLeft: polyLen(path.pts)
+      slowTimer: 0, stunTimer: 0, flashTimer: 0, distLeft: polyLen(path.pts)
     });
+    if (spec.kind === 'BOSS') {
+      sfx('boss');
+      showBossBanner(state.wave);
+    }
   }
   function triggerAirstrike(wx, wy) {
     if (!requirePlayerAccount()) return;
@@ -1105,6 +1252,7 @@
   function damageEnemy(e, amount, mods) {
     if (e.hp <= 0) return;
     e.hp -= amount;
+    e.flashTimer = 0.09;
     if (e.hp <= 0) {
       recordEnemyDefeated(e.kind);
       const g = e.kind === 'BOSS' ? 20 : Math.max(1, Math.round(e.reward * mods.bounty));
@@ -1120,6 +1268,18 @@
       const a = Math.random() * Math.PI * 2, sp = 18 + Math.random() * 58;
       state.particles.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, life: 0.28 + Math.random()*0.25, maxLife: 0.5, r: 1.8 + Math.random()*2.5, color });
     }
+  }
+
+  const TARGET_MODES = ['first', 'strong', 'fast', 'close'];
+  const TARGET_MODE_LABELS = { first: 'First', strong: 'Strong', fast: 'Fast', close: 'Close' };
+  function sortTargets(node, list) {
+    const mode = (node.tower && node.tower.targetMode) || 'first';
+    return list.slice().sort((a, b) => {
+      if (mode === 'strong') return (b.hp - a.hp) || (a.distLeft - b.distLeft);
+      if (mode === 'fast') return (b.speed - a.speed) || (a.distLeft - b.distLeft);
+      if (mode === 'close') return Math.hypot(a.x - node.x, a.y - node.y) - Math.hypot(b.x - node.x, b.y - node.y);
+      return a.distLeft - b.distLeft;
+    });
   }
 
   // === SIMULATION ===
@@ -1149,6 +1309,7 @@
       if (e.hp <= 0) { state.enemies.splice(i, 1); continue; }
       e.slowTimer = Math.max(0, e.slowTimer - dt);
       e.stunTimer = Math.max(0, e.stunTimer - dt);
+      e.flashTimer = Math.max(0, (e.flashTimer || 0) - dt);
       const slowFactor = 0.45 * (1 - (e.slowRes || 0));
       const spd = e.stunTimer > 0 ? 0 : e.speed * (e.slowTimer > 0 ? (1 - slowFactor) : 1);
       let move = spd * dt; e.distLeft -= move;
@@ -1182,17 +1343,19 @@
       n.tower.cd = Math.max(0, n.tower.cd - dt);
       if (n.tower.cd > 0) continue;
       const st = getTowerStats(n, mods);
-      let target = null, bestDist = Infinity;
-      for (const e of state.enemies) {
-        if (e.hp > 0 && Math.hypot(e.x - n.x, e.y - n.y) <= st.range && e.distLeft < bestDist) { bestDist = e.distLeft; target = e; }
-      }
-      if (!target) continue;
+      const inRange = state.enemies.filter(e => e.hp > 0 && Math.hypot(e.x - n.x, e.y - n.y) <= st.range);
+      if (!inRange.length) continue;
+      const ordered = sortTargets(n, inRange);
+      const target = ordered[0];
       n.tower.cd = 1 / Math.max(0.15, st.rate);
       if (def.stun) {
         sfx('zap');
-        const list = state.enemies.filter(e => e.hp > 0 && Math.hypot(e.x - n.x, e.y - n.y) <= st.range).sort((a,b)=>a.distLeft-b.distLeft).slice(0, st.stunTargets);
+        const nonStunned = sortTargets(n, inRange.filter(e => e.stunTimer <= 0));
+        const alreadyStunned = sortTargets(n, inRange.filter(e => e.stunTimer > 0));
+        const list = nonStunned.concat(alreadyStunned).slice(0, st.stunTargets);
+        state.pulses.push({ x: n.x, y: n.y, r: st.range, color: '#fde047', life: 0.36, maxLife: 0.36 });
         for (const t of list) {
-          state.lightning.push({ x1: n.x, y1: n.y, x2: t.x, y2: t.y, color: '#fde047', life: 0.18 });
+          state.lightning.push({ x1: n.x, y1: n.y, x2: t.x, y2: t.y, color: '#fde047', life: 0.18, maxLife: 0.18 });
           damageEnemy(t, st.dmg, mods);
           if (t.hp > 0) { t.stunTimer = Math.max(t.stunTimer, st.stunDur); spawnExplosion(t.x, t.y, '#fde047', 4); }
         }
@@ -1201,7 +1364,7 @@
         const hitIds = new Set(); let cx = n.x, cy = n.y, cur = target;
         for (let c = 0; c < def.chain && cur; c++) {
           hitIds.add(cur.id);
-          state.lightning.push({ x1: cx, y1: cy, x2: cur.x, y2: cur.y, color: '#38e8ff', life: 0.14 });
+          state.lightning.push({ x1: cx, y1: cy, x2: cur.x, y2: cur.y, color: '#38e8ff', life: 0.14, maxLife: 0.14 });
           damageEnemy(cur, st.dmg * (c === 0 ? 1 : 0.72), mods);
           cx = cur.x; cy = cur.y;
           let nextT = null, nd = 64;
@@ -1210,7 +1373,12 @@
         }
       } else {
         sfx(def.splash > 0 ? 'boom' : 'shot');
-        state.projectiles.push({ x: n.x, y: n.y, tx: target.x, ty: target.y, targetId: target.id, speed: def.splash > 0 ? 220 : 390, dmg: st.dmg, splash: st.splash, slow: st.slow, color: def.color });
+        const isArc = def.splash > 0 && (def.slow || 0) === 0;
+        state.projectiles.push({
+          x: n.x, y: n.y, sx: n.x, sy: n.y, tx: target.x, ty: target.y, targetId: target.id,
+          totalDist: Math.max(1, Math.hypot(target.x - n.x, target.y - n.y)), isArc,
+          speed: def.splash > 0 ? 220 : 390, dmg: st.dmg, splash: st.splash, slow: st.slow, color: def.color
+        });
       }
     }
 
@@ -1224,6 +1392,7 @@
           for (const e of state.enemies) if (Math.hypot(e.x - p.tx, e.y - p.ty) <= p.splash) {
             damageEnemy(e, p.dmg, mods); if (p.slow > 0) e.slowTimer = Math.max(e.slowTimer, 2.0);
           }
+          if (p.slow > 0) state.pulses.push({ x: p.tx, y: p.ty, r: p.splash, color: '#a78bfa', life: 0.34, maxLife: 0.34 });
           spawnExplosion(p.tx, p.ty, p.color, 6);
         } else if (live) damageEnemy(live, p.dmg, mods);
         state.projectiles.splice(i, 1);
@@ -1232,6 +1401,7 @@
 
     for (let i = state.particles.length - 1; i >= 0; i--) { const p = state.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) state.particles.splice(i, 1); }
     for (let i = state.lightning.length - 1; i >= 0; i--) { state.lightning[i].life -= dt; if (state.lightning[i].life <= 0) state.lightning.splice(i, 1); }
+    for (let i = state.pulses.length - 1; i >= 0; i--) { state.pulses[i].life -= dt; if (state.pulses[i].life <= 0) state.pulses.splice(i, 1); }
     for (let i = state.floatTexts.length - 1; i >= 0; i--) { const f = state.floatTexts[i]; f.y -= 20 * dt; f.life -= dt; if (f.life <= 0) state.floatTexts.splice(i, 1); }
 
     if (state.waveActive && state.spawnQueue.length === 0 && state.enemies.length === 0) {
@@ -1246,7 +1416,7 @@
       autoSave();
       renderPlaySummary();
       syncRunToSupabase().catch(reportLeaderboardError);
-      sfx('build');
+      sfx('waveClear');
     }
   }
 
@@ -1347,7 +1517,7 @@
       const isSel = state.selected && state.selected.kind === 'node' && state.selected.id === n.id;
       if (!n.tower) {
         const isPrio = n.id < 48;
-        if (tutorialStep === 2) {
+        if (tutorialStep === 3) {
           const pulse = 1 + Math.sin(time * 5 + n.id * 0.12) * 0.16;
           ctx.fillStyle = 'rgba(56,232,255,0.24)';
           ctx.beginPath(); ctx.arc(n.x, n.y, 9 * pulse, 0, Math.PI * 2); ctx.fill();
@@ -1382,9 +1552,23 @@
       }
     }
 
+    // Slow / Stun expanding range pulses
+    for (const pl of state.pulses) {
+      const prog = 1 - Math.max(0, pl.life / pl.maxLife);
+      const rad = Math.max(2, pl.r * (0.2 + 0.8 * prog));
+      ctx.save();
+      ctx.strokeStyle = pl.color;
+      ctx.globalAlpha = Math.max(0, (1 - prog) * 0.7);
+      ctx.lineWidth = 2.6 * (1 - prog * 0.5);
+      ctx.beginPath();
+      ctx.arc(pl.x, pl.y, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Enemies
     for (const e of state.enemies) {
-      ctx.fillStyle = e.slowTimer > 0 ? '#93c5fd' : e.color;
+      ctx.fillStyle = e.flashTimer > 0 ? '#ffffff' : (e.slowTimer > 0 ? '#93c5fd' : e.color);
       ctx.strokeStyle = '#071018'; ctx.lineWidth = 1.3;
       if (e.shape === 'square') { ctx.fillRect(e.x - e.r, e.y - e.r * 0.85, e.r * 2, e.r * 1.7); ctx.strokeRect(e.x - e.r, e.y - e.r * 0.85, e.r * 2, e.r * 1.7); }
       else if (e.shape === 'triangle') { ctx.beginPath(); ctx.moveTo(e.x, e.y - e.r); ctx.lineTo(e.x + e.r, e.y + e.r); ctx.lineTo(e.x - e.r, e.y + e.r); ctx.closePath(); ctx.fill(); ctx.stroke(); }
@@ -1399,8 +1583,56 @@
       }
     }
 
-    for (const p of state.projectiles) { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.splash > 0 ? 3.5 : 2.3, 0, Math.PI * 2); ctx.fill(); }
-    for (const l of state.lightning) { ctx.save(); ctx.strokeStyle = l.color || '#38e8ff'; ctx.globalAlpha = l.life / 0.18; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke(); ctx.restore(); }
+    for (const p of state.projectiles) {
+      if (p.isArc) {
+        const rem = Math.hypot(p.tx - p.x, p.ty - p.y);
+        const t = Math.min(1, Math.max(0, 1 - rem / Math.max(1, p.totalDist)));
+        const h = Math.sin(t * Math.PI) * Math.min(46, Math.max(18, p.totalDist * 0.42));
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 1, 3.6 + h * 0.04, 2 + h * 0.02, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = '#071018';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - h, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.splash > 0 ? 3.4 : 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    for (const l of state.lightning) {
+      const dx = l.x2 - l.x1, dy = l.y2 - l.y1, len = Math.max(1, Math.hypot(dx, dy));
+      const nx = -dy / len, ny = dx / len;
+      const segs = Math.max(4, Math.round(len / 14));
+      const pts = [[l.x1, l.y1]];
+      for (let k = 1; k < segs; k++) {
+        const f = k / segs;
+        const jit = (Math.random() - 0.5) * Math.min(16, len * 0.28);
+        pts.push([l.x1 + dx * f + nx * jit, l.y1 + dy * f + ny * jit]);
+      }
+      pts.push([l.x2, l.y2]);
+      const alpha = Math.max(0, l.life / (l.maxLife || 0.18));
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.globalAlpha = alpha * 0.72;
+      ctx.strokeStyle = l.color || '#38e8ff';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath(); pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])); ctx.stroke();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])); ctx.stroke();
+      ctx.restore();
+    }
     for (const p of state.particles) { ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     for (const f of state.floatTexts) { ctx.save(); ctx.globalAlpha = Math.min(1, f.life * 1.4); ctx.fillStyle = f.color; ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.text, f.x, f.y); ctx.restore(); }
     ctx.restore();
@@ -1504,6 +1736,7 @@
       const cost = towerBuildCost(t.id);
       const card = document.createElement('button');
       card.type = 'button';
+      card.dataset.towerId = t.id;
       card.className = 'tower-card' + (sel ? ' selected' : '');
       const atkTxt = t.buff ? 'Aura' : (t.stun ? `${t.dmg} DMG` : `${t.dmg}`);
       const rateTxt = t.buff ? 'Support' : `${t.rate.toFixed(1)}/s`;
@@ -1528,13 +1761,23 @@
       card.addEventListener('click', () => {
         state.selectedBrush = t.id; state.airstrikeMode = false; canvas.classList.remove('airstrike-mode');
         renderTowerDock();
-        if (tutorialStep === 1) {
-          tutorialStep = 2;
+        if (tutorialStep === 2) {
+          tutorialStep = 3;
           renderTutorial();
         }
       });
       dock.appendChild(card);
     }
+    updateTowerDockAffordability();
+  }
+  function updateTowerDockAffordability() {
+    document.querySelectorAll('#tower-dock .tower-card').forEach((card) => {
+      const id = card.dataset.towerId;
+      if (!id) return;
+      const cost = towerBuildCost(id);
+      card.classList.toggle('unaffordable', state.gold < cost);
+      card.classList.toggle('no-power', !canBuildTower(id));
+    });
   }
 
   function renderInspector() {
@@ -1622,9 +1865,24 @@
             if (!requirePlayerAccount()) return;
             if (state.gold < uc) return;
             state.gold -= uc; n.tower.level++; sfx('build'); spawnExplosion(n.x, n.y, def.color, 8); updateHUD(); renderInspector();
-            if (tutorialStep === 3 && tutorialWaveStarted) completeTutorial();
+            if (tutorialStep === 5 && tutorialWaveStarted) completeTutorial();
           });
           actions.appendChild(u);
+        }
+        if (!def.buff) {
+          const curMode = n.tower.targetMode || 'first';
+          const tb = document.createElement('button');
+          tb.type = 'button';
+          tb.className = 'btn insp-target-btn';
+          tb.textContent = `🎯 ${TARGET_MODE_LABELS[curMode]}`;
+          tb.title = 'Cycle tower targeting priority (First / Strong / Fast / Close)';
+          tb.addEventListener('click', () => {
+            const idx = TARGET_MODES.indexOf(n.tower.targetMode || 'first');
+            n.tower.targetMode = TARGET_MODES[(idx + 1) % TARGET_MODES.length];
+            showToast(`${def.name} target: ${TARGET_MODE_LABELS[n.tower.targetMode]}`);
+            renderInspector();
+          });
+          actions.appendChild(tb);
         }
         const sellVal = Math.round(TOWER_MAP[n.tower.type].cost * n.tower.level * 0.75);
         const s = document.createElement('button'); s.className = 'btn btn-danger';
@@ -2149,6 +2407,7 @@
     const ovBtn = document.getElementById('btn-overcharge');
     ovBtn.disabled = state.cdOvercharge > 0 || state.gameOver; ovBtn.classList.toggle('active', state.overchargeTimer > 0);
     document.getElementById('cd-overcharge').textContent = state.cdOvercharge > 0 ? `(${Math.ceil(state.cdOvercharge)}s)` : '';
+    updateTowerDockAffordability();
   }
 
   // === CONTROLS ===
@@ -2165,8 +2424,10 @@
     const progress = document.getElementById('tutorial-progress');
     const title = document.getElementById('tutorial-title');
     const copy = document.getElementById('tutorial-copy');
-    for (const id of ['bottom-bar', 'btn-wave', 'pill-gold', 'inspector']) {
-      document.getElementById(id).classList.remove('tutorial-highlight');
+    const nextBtn = document.getElementById('tutorial-next-btn');
+    for (const id of ['bottom-bar', 'btn-wave', 'pill-gold', 'pill-mat', 'pill-power', 'pill-hp', 'inspector']) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('tutorial-highlight');
     }
     document.querySelectorAll('#insp-actions .tutorial-highlight').forEach((element) => {
       element.classList.remove('tutorial-highlight');
@@ -2174,22 +2435,30 @@
     card.hidden = tutorialStep === 0;
     if (tutorialStep === 0) return;
 
-    progress.textContent = `Step ${tutorialStep} of 3`;
+    progress.textContent = `Step ${tutorialStep} of 5`;
+    if (nextBtn) nextBtn.textContent = tutorialStep >= 5 ? 'Finish' : 'Next';
     if (tutorialStep === 1) {
-      title.textContent = 'Choose a tower';
-      copy.textContent = 'Select any tower in the highlighted dock. Its gold cost and power use are shown on the card.';
-      document.getElementById('bottom-bar').classList.add('tutorial-highlight');
+      title.textContent = 'Know your resources';
+      copy.textContent = '🪙 Gold builds and upgrades towers. 🔩 Materials upgrade your Power Plant HQ and landmarks. ⚡ Energy (Power) is required for every tower — upgrade HQ when low to avoid brownout (-50% fire rate).';
+      for (const id of ['pill-gold', 'pill-mat', 'pill-power', 'pill-hp']) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('tutorial-highlight');
+      }
     } else if (tutorialStep === 2) {
+      title.textContent = 'Choose a tower';
+      copy.textContent = 'Select any tower in the highlighted dock. Its Gold cost and ⚡ Energy use are shown on the card.';
+      document.getElementById('bottom-bar').classList.add('tutorial-highlight');
+    } else if (tutorialStep === 3) {
       title.textContent = 'Place the tower';
       copy.textContent = 'Tap any glowing empty road node on the island. Your selected tower will be built there.';
-    } else if (!tutorialWaveStarted) {
+    } else if (tutorialStep === 4 && !tutorialWaveStarted) {
       title.textContent = 'Start Wave 1';
-      copy.textContent = `Click the highlighted Wave ${state.wave} button. Towers defend automatically; enemy kills drop gold, and clearing a wave earns bonus gold.`;
+      copy.textContent = `Click the highlighted Wave ${state.wave} button. Towers defend automatically; enemy kills drop Gold, and clearing a wave earns bonus Gold and Materials.`;
       document.getElementById('btn-wave').classList.add('tutorial-highlight');
       document.getElementById('pill-gold').classList.add('tutorial-highlight');
     } else {
       title.textContent = 'Defend, earn, upgrade';
-      copy.textContent = 'Your tower attacks automatically. Enemies drop gold and each cleared wave grants bonus gold. Upgrade the highlighted tower when ready, or finish the tutorial and keep defending.';
+      copy.textContent = 'Your tower attacks automatically. Use the Inspector to upgrade towers or cycle targeting (First / Strong / Fast / Close). Tap Finish anytime to keep defending.';
       document.getElementById('pill-gold').classList.add('tutorial-highlight');
       const inspector = document.getElementById('inspector');
       if (inspector.classList.contains('open')) {
@@ -2207,16 +2476,16 @@
   }
 
   function advanceTutorialAfterPlacement() {
-    if (tutorialStep !== 2) return;
-    tutorialStep = 3;
+    if (tutorialStep !== 3) return;
+    tutorialStep = 4;
     renderTutorial();
   }
 
   function advanceTutorialManually() {
-    if (tutorialStep < 3) {
+    if (tutorialStep < 4) {
       tutorialStep++;
       renderTutorial();
-    } else if (!tutorialWaveStarted) {
+    } else if (tutorialStep === 4 && !tutorialWaveStarted) {
       startWave();
     } else {
       completeTutorial();
@@ -2306,10 +2575,40 @@
   document.getElementById('insp-close').addEventListener('click', () => { state.selected = null; renderInspector(); });
   document.getElementById('btn-airstrike').addEventListener('click', () => { if (state.cdAirstrike > 0 || !requirePlayerAccount()) return; unlockAudio(); state.airstrikeMode = !state.airstrikeMode; canvas.classList.toggle('airstrike-mode', state.airstrikeMode); if (state.airstrikeMode) showToast('Tap the island to drop Air Strike!'); updateHUD(); });
   document.getElementById('btn-overcharge').addEventListener('click', triggerOvercharge);
+  document.getElementById('btn-build-first-ok').addEventListener('click', () => {
+    document.getElementById('build-first-modal').classList.remove('open');
+  });
   document.getElementById('btn-upgrade-all').addEventListener('click', () => {
     if (!requirePlayerAccount()) return;
-    let c = 0; for (const n of state.nodes) if (n.tower && n.tower.level === 1) { const uc = towerUpgradeCost(n.tower); if (state.gold >= uc) { state.gold -= uc; n.tower.level = 2; c++; } }
-    if (c > 0) { sfx('build'); showToast(`Upgraded ${c} tower${c>1?'s':''} to Lv.2!`); } else showToast('No affordable Lv.1 towers.');
+    const mods = getMods();
+    let availPower = mods.powerCap - mods.powerUsed;
+    let c = 0, skippedPower = 0;
+    for (const n of state.nodes) {
+      if (n.tower && n.tower.level === 1) {
+        const uc = towerUpgradeCost(n.tower);
+        const pNeed = TOWER_MAP[n.tower.type].power;
+        if (state.gold >= uc) {
+          if (availPower >= pNeed) {
+            state.gold -= uc;
+            availPower -= pNeed;
+            n.tower.level = 2;
+            c++;
+          } else {
+            skippedPower++;
+          }
+        }
+      }
+    }
+    if (c > 0) {
+      sfx('build');
+      showToast(skippedPower > 0
+        ? `Upgraded ${c} tower${c>1?'s':''} to Lv.2 (${skippedPower} skipped: Power Cap).`
+        : `Upgraded ${c} tower${c>1?'s':''} to Lv.2!`);
+    } else if (skippedPower > 0) {
+      showToast(`Power Cap reached (${skippedPower} Lv.1 tower${skippedPower>1?'s':''} skipped). Upgrade HQ!`);
+    } else {
+      showToast('No affordable Lv.1 towers.');
+    }
     updateHUD(); renderInspector();
   });
   window.addEventListener('keydown', (e) => {
@@ -2322,7 +2621,7 @@
       if (TOWER_TYPES[idx]) {
         state.selectedBrush = TOWER_TYPES[idx].id;
         renderTowerDock();
-        if (tutorialStep === 1) { tutorialStep = 2; renderTutorial(); }
+        if (tutorialStep === 2) { tutorialStep = 3; renderTutorial(); }
       }
     }
   });
