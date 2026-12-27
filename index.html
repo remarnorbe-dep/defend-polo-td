@@ -459,9 +459,11 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.2);
   }
   .btn {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 3px 10px rgba(0, 0, 0, 0.28);
     transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:not(.btn-primary):not(.btn-cyan):not(.btn-danger):not(.btn-green) {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
   }
   .btn-primary {
     box-shadow: 0 4px 14px rgba(245, 200, 76, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
@@ -550,6 +552,238 @@
   }
   @media (max-width: 720px) {
     #boss-banner { top: calc(env(safe-area-inset-top, 0px) + 124px); font-size: 11px; padding: 7px 14px; }
+  }
+
+  /* === STANDALONE AUTH POPUP MODAL === */
+  #auth-modal { z-index: 86; }
+  #auth-modal .auth-popup-card {
+    position: relative;
+    width: min(390px, 92vw);
+    padding: 0 0 22px;
+    border-radius: 26px;
+    border: 3px solid var(--gold);
+    background: linear-gradient(180deg, #0d2b3e 0%, #071923 100%);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68), 0 0 0 4px rgba(245, 200, 76, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    text-align: center;
+  }
+  .auth-popup-header {
+    position: relative;
+    background: linear-gradient(180deg, #f5c84c 0%, #d97706 100%);
+    padding: 18px 42px 16px;
+    border-bottom: 3px solid rgba(7, 25, 35, 0.35);
+    border-radius: 0 0 50% 50% / 0 0 16px 16px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  }
+  .auth-popup-header h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 900;
+    color: #161103;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+  }
+  .auth-popup-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid rgba(22, 17, 3, 0.25);
+    background: rgba(22, 17, 3, 0.14);
+    color: #161103;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .auth-popup-close:hover { background: rgba(22, 17, 3, 0.24); }
+  .auth-popup-body {
+    padding: 16px 22px 0;
+  }
+  .auth-popup-sub {
+    margin: 0 0 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .auth-popup-row {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    text-align: left;
+  }
+  .auth-popup-row label {
+    font-size: 13px;
+    font-weight: 800;
+    color: #e2eef5;
+    padding-left: 2px;
+  }
+  .auth-popup-row input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 999px;
+    border: 2px solid rgba(56, 232, 255, 0.35);
+    background: rgba(4, 15, 23, 0.85);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    outline: none;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .auth-popup-row input::placeholder { color: #648296; font-weight: 600; font-size: 12px; }
+  .auth-popup-row input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(56, 232, 255, 0.18), inset 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+  .auth-popup-status {
+    min-height: 18px;
+    margin: 4px 0 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .auth-popup-status.error { color: var(--red); }
+  .auth-popup-submit {
+    width: 100%;
+    padding: 12px 18px;
+    border-radius: 999px !important;
+    font-size: 14px !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.03em;
+    border-width: 2px !important;
+    background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%) !important;
+    color: #161103 !important;
+    border-color: rgba(255, 240, 170, 0.85) !important;
+    box-shadow: 0 6px 18px rgba(245, 200, 76, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.45) !important;
+  }
+  .auth-popup-submit:hover { filter: brightness(1.06); }
+  .auth-popup-switch {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .auth-popup-switch button {
+    background: none;
+    border: none;
+    padding: 0 2px;
+    color: var(--cyan);
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .auth-popup-switch button:hover { color: #a5f3fc; }
+
+  /* === WAVE START / CLEAR BANNER ANIMATION === */
+  #wave-banner {
+    position: fixed;
+    inset: 0;
+    z-index: 68;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  #wave-banner[hidden] { display: none; }
+  .wave-banner-inner {
+    position: relative;
+    min-width: min(440px, 88vw);
+    padding: 16px 38px 14px;
+    text-align: center;
+    border-top: 2px solid rgba(245, 200, 76, 0.9);
+    border-bottom: 2px solid rgba(245, 200, 76, 0.9);
+    background: linear-gradient(90deg, rgba(7, 25, 35, 0) 0%, rgba(7, 25, 35, 0.90) 18%, rgba(11, 36, 52, 0.94) 50%, rgba(7, 25, 35, 0.90) 82%, rgba(7, 25, 35, 0) 100%);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    overflow: hidden;
+  }
+  .wave-banner-inner::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -35%;
+    width: 30%;
+    transform: skewX(-22deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  }
+  .wave-banner-title {
+    font-size: clamp(28px, 6.2vw, 46px);
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1.05;
+    color: var(--gold);
+    text-shadow: 0 0 22px rgba(245, 200, 76, 0.58), 0 4px 12px rgba(0, 0, 0, 0.65);
+  }
+  .wave-banner-sub {
+    margin-top: 4px;
+    font-size: clamp(11px, 2.6vw, 13px);
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  }
+  #wave-banner.mode-start .wave-banner-inner {
+    border-color: rgba(245, 200, 76, 0.92);
+    animation: waveBannerInOut 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  #wave-banner.mode-start .wave-banner-inner::before {
+    animation: waveShine 1.15s ease-out 0.18s forwards;
+  }
+  #wave-banner.mode-boss .wave-banner-inner {
+    border-color: rgba(248, 113, 113, 0.95);
+    background: linear-gradient(90deg, rgba(69, 10, 10, 0) 0%, rgba(127, 29, 29, 0.88) 20%, rgba(153, 27, 27, 0.92) 50%, rgba(127, 29, 29, 0.88) 80%, rgba(69, 10, 10, 0) 100%);
+    animation: waveBannerInOut 2.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  #wave-banner.mode-boss .wave-banner-title {
+    color: #fef3c7;
+    text-shadow: 0 0 24px rgba(248, 113, 113, 0.85), 0 4px 12px rgba(0, 0, 0, 0.7);
+  }
+  #wave-banner.mode-boss .wave-banner-sub { color: #fde047; }
+  #wave-banner.mode-clear .wave-banner-inner {
+    border-color: rgba(74, 222, 128, 0.92);
+    background: linear-gradient(90deg, rgba(6, 42, 31, 0) 0%, rgba(6, 52, 38, 0.90) 18%, rgba(8, 70, 50, 0.94) 50%, rgba(6, 52, 38, 0.90) 82%, rgba(6, 42, 31, 0) 100%);
+    animation: waveClearInOut 2.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  #wave-banner.mode-clear .wave-banner-inner::before {
+    animation: waveShine 1.1s ease-out 0.14s forwards;
+  }
+  #wave-banner.mode-clear .wave-banner-title {
+    color: #86efac;
+    text-shadow: 0 0 24px rgba(74, 222, 128, 0.65), 0 4px 12px rgba(0, 0, 0, 0.65);
+  }
+  #wave-banner.mode-clear .wave-banner-sub { color: var(--gold); }
+
+  @keyframes waveBannerInOut {
+    0%   { opacity: 0; transform: translateX(-64px) scale(0.88); }
+    16%  { opacity: 1; transform: translateX(0) scale(1.04); }
+    24%  { opacity: 1; transform: translateX(0) scale(1); }
+    78%  { opacity: 1; transform: translateX(0) scale(1); }
+    100% { opacity: 0; transform: translateX(64px) scale(1.06); }
+  }
+  @keyframes waveClearInOut {
+    0%   { opacity: 0; transform: translateY(24px) scale(0.82); }
+    16%  { opacity: 1; transform: translateY(-4px) scale(1.06); }
+    26%  { opacity: 1; transform: translateY(0) scale(1); }
+    78%  { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-20px) scale(1.04); }
+  }
+  @keyframes waveShine {
+    0%   { left: -35%; }
+    100% { left: 120%; }
   }
 </style>
 </head>
@@ -649,6 +883,12 @@
 
   <div id="toast"></div>
   <div id="boss-banner" role="alert" aria-live="assertive" hidden></div>
+  <div id="wave-banner" aria-live="polite" hidden>
+    <div class="wave-banner-inner">
+      <div class="wave-banner-title" id="wave-banner-title">WAVE 1</div>
+      <div class="wave-banner-sub" id="wave-banner-sub">INCOMING</div>
+    </div>
+  </div>
   <aside id="tutorial-card" aria-live="polite" aria-atomic="true" hidden>
     <div class="tutorial-kicker" id="tutorial-progress">Step 1 of 5</div>
     <h2 class="tutorial-title" id="tutorial-title">Choose a tower</h2>
@@ -758,6 +998,32 @@
       <h2 id="welcome-title">Welcome to Defend POLO TD by RDN</h2>
       <p>Build up to 300 towers, upgrade buildings, and survive the endless waves.</p>
       <button class="btn btn-primary" id="welcome-play-btn" style="min-width:120px;padding:11px 20px;">PLAY</button>
+    </div>
+  </div>
+
+  <div id="auth-modal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="auth-popup-card">
+      <div class="auth-popup-header">
+        <h2 id="auth-modal-title">Create Username and Password</h2>
+        <button type="button" class="auth-popup-close" id="auth-modal-close" aria-label="Close">×</button>
+      </div>
+      <form id="auth-modal-form" class="auth-popup-body" autocomplete="on">
+        <p class="auth-popup-sub" id="auth-modal-sub">No email needed.</p>
+        <div class="auth-popup-row">
+          <label for="auth-modal-username">Username</label>
+          <input id="auth-modal-username" type="text" placeholder="Enter codename" autocomplete="username" required>
+        </div>
+        <div class="auth-popup-row">
+          <label for="auth-modal-password">Password</label>
+          <input id="auth-modal-password" type="password" placeholder="Min. 6 characters" autocomplete="new-password" required>
+        </div>
+        <div id="auth-modal-status" class="auth-popup-status" role="status" aria-live="polite"></div>
+        <button type="submit" class="btn btn-primary auth-popup-submit" id="auth-modal-submit">Create Account</button>
+        <div class="auth-popup-switch">
+          <span id="auth-modal-switch-text">Already Registered?</span>
+          <button type="button" id="auth-modal-toggle">Sign in</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1198,12 +1464,35 @@
     if (w % 5 === 0) state.spawnQueue.push({ pathId: activePaths[0].id, kind: 'BOSS', delay: 0.9 });
     state.waveActive = true; state.spawnTimer = 0.2; state.autoTimer = 0;
     sfx('waveStart');
+    const isBossWave = w % 5 === 0;
+    showWaveBanner(
+      `Wave ${w}`,
+      isBossWave ? `Boss Wave • ${activePaths.length} Front${activePaths.length>1?'s':''}` : `Incoming • ${activePaths.length} Front${activePaths.length>1?'s':''}`,
+      isBossWave ? 'boss' : 'start'
+    );
     showToast(`Wave ${w} incoming (${activePaths.length} front${activePaths.length>1?'s':''})!`);
     updateHUD();
     if (tutorialStep === 4 && !tutorialWaveStarted) {
       tutorialWaveStarted = true;
       renderTutorial();
     }
+  }
+  let waveBannerTimer = null;
+  function showWaveBanner(title, sub, mode = 'start') {
+    const el = document.getElementById('wave-banner');
+    const tEl = document.getElementById('wave-banner-title');
+    const sEl = document.getElementById('wave-banner-sub');
+    if (!el || !tEl || !sEl) return;
+    tEl.textContent = title;
+    sEl.textContent = sub || '';
+    el.className = `mode-${mode}`;
+    el.hidden = false;
+    // Restart CSS animation cleanly when triggered back-to-back
+    const inner = el.firstElementChild;
+    if (inner) { inner.style.animation = 'none'; void inner.offsetWidth; inner.style.animation = ''; }
+    clearTimeout(waveBannerTimer);
+    const dur = mode === 'clear' ? 2400 : (mode === 'boss' ? 2350 : 2150);
+    waveBannerTimer = setTimeout(() => { el.hidden = true; el.className = ''; }, dur);
   }
   let bossBannerTimer = null;
   function showBossBanner(waveNum) {
@@ -1410,6 +1699,7 @@
       const clearMat = Math.floor(4 + state.wave * 1.5) + mods.waveMat;
       state.gold += clearGold; state.mat += clearMat;
       if (mods.waveHeal > 0) state.hp = Math.min(HQ_DEF.maxHp(state.hqLevel), state.hp + mods.waveHeal);
+      showWaveBanner(`Wave ${state.wave} Cleared`, `+${clearGold}G  •  +${clearMat}🔩`, 'clear');
       showToast(`Wave ${state.wave} Cleared! +${clearGold}G  +${clearMat}🔩`);
       state.wave++;
       best = saveBest(state.wave, mods.activeTowers);
@@ -2311,13 +2601,86 @@
     document.getElementById('profile-username').focus({ preventScroll: true });
   }
 
+  let authModalSignupMode = true;
+  function setAuthModalStatus(msg, isError = false) {
+    const el = document.getElementById('auth-modal-status');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.classList.toggle('error', Boolean(isError));
+  }
+  function syncAuthModalMode() {
+    const title = document.getElementById('auth-modal-title');
+    const sub = document.getElementById('auth-modal-sub');
+    const pwd = document.getElementById('auth-modal-password');
+    const submit = document.getElementById('auth-modal-submit');
+    const swText = document.getElementById('auth-modal-switch-text');
+    const toggle = document.getElementById('auth-modal-toggle');
+    if (authModalSignupMode) {
+      title.textContent = 'Create Username and Password';
+      sub.textContent = 'No email needed.';
+      pwd.placeholder = 'Min. 6 characters';
+      pwd.autocomplete = 'new-password';
+      submit.textContent = 'Create Account';
+      swText.textContent = 'Already Registered?';
+      toggle.textContent = 'Sign in';
+    } else {
+      title.textContent = 'Sign In';
+      sub.textContent = 'No email needed.';
+      pwd.placeholder = 'Enter password';
+      pwd.autocomplete = 'current-password';
+      submit.textContent = 'Sign In';
+      swText.textContent = 'New player?';
+      toggle.textContent = 'Create Account';
+    }
+  }
+  function openAuthModal(isSignup = true) {
+    authModalSignupMode = Boolean(isSignup);
+    syncAuthModalMode();
+    setAuthModalStatus('');
+    document.getElementById('auth-modal').classList.add('open');
+    setTimeout(() => document.getElementById('auth-modal-username').focus({ preventScroll: true }), 40);
+  }
+  function closeAuthModal() {
+    document.getElementById('auth-modal').classList.remove('open');
+    setAuthModalStatus('');
+  }
+  async function submitAuthModal(event) {
+    event.preventDefault();
+    const username = document.getElementById('auth-modal-username').value;
+    const password = document.getElementById('auth-modal-password').value;
+    const submit = document.getElementById('auth-modal-submit');
+    submit.disabled = true;
+    setAuthModalStatus(authModalSignupMode ? 'Creating account…' : 'Signing in…');
+    try {
+      const user = authModalSignupMode
+        ? await registerPlayer(username, password)
+        : await loginPlayer(username, password);
+      persistGameAccount(user);
+      renderProfileSummary();
+      setSessionStatus(`Signed in as ${user.username}.`);
+      closeAuthModal();
+      showToast(`Welcome, ${user.username}!`);
+      if (accountGatePending) {
+        accountGatePending = false;
+        closeHomeScreen();
+        if (!tutorialWasCompleted()) startTutorial();
+      }
+      syncRunToSupabase().catch(reportLeaderboardError);
+      if (document.getElementById('home-panel-leaderboard').classList.contains('active')) loadLeaderboard();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setAuthModalStatus(message, true);
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
   function requirePlayerAccount() {
     if (gameAccount) return true;
     accountGatePending = true;
     state.autoNext = false;
     updateHUD();
-    openProfileAuthPanel(true);
-    showToast('Create an account or sign in before playing.');
+    openAuthModal(true);
     return false;
   }
 
@@ -2512,8 +2875,15 @@
     document.getElementById('welcome-modal').hidden = true;
     if (!gameAccount) {
       accountGatePending = true;
-      openProfileAuthPanel(true);
+      openAuthModal(true);
     }
+  });
+  document.getElementById('auth-modal-close').addEventListener('click', closeAuthModal);
+  document.getElementById('auth-modal-form').addEventListener('submit', submitAuthModal);
+  document.getElementById('auth-modal-toggle').addEventListener('click', () => {
+    authModalSignupMode = !authModalSignupMode;
+    syncAuthModalMode();
+    setAuthModalStatus('');
   });
   document.getElementById('home-tutorial-btn').addEventListener('click', () => {
     closeHomeScreen();
